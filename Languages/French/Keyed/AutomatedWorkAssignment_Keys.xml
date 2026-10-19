@@ -114,12 +114,12 @@
   <AWA_WorkTypeSelect_Tooltip>Sélectionnez {0} pour modifier les règles.</AWA_WorkTypeSelect_Tooltip>
   <AWA_WorkTypeNoSkill_Tooltip>{0} n'a aucune compétence associée. Le mode Expert utilisera la compétence Social par défaut.</AWA_WorkTypeNoSkill_Tooltip>
   <!-- Nouvelles clés expérimentales et interface -->
-  <AWA_Experimental_Title>Fonctionnalité Expérimentale : Profilage du Joueur</AWA_Experimental_Title>
-  <AWA_Experimental_Warning>AVERTISSEMENT : Cette fonctionnalité recueille des données de contexte (Biome, Ressources, Température) lorsque vous assignez manuellement des priorités pour créer un profil de votre style de jeu. Cela peut affecter les performances du jeu.</AWA_Experimental_Warning>
-  <AWA_Experimental_UpdateFreq>Fréquence de mise à jour : Toutes les {0} heures</AWA_Experimental_UpdateFreq>
-  <AWA_Experimental_CPUWarning>Des valeurs plus faibles signifient qu'il réagit plus vite aux changements de situation mais consomme plus de CPU.</AWA_Experimental_CPUWarning>
-  <AWA_EnableExperimentalHeuristics>Activer les Heuristiques Expérimentales</AWA_EnableExperimentalHeuristics>
-  <AWA_EnableExperimentalHeuristics_Tooltip>Active le profilage et la logique d'affectation heuristique.</AWA_EnableExperimentalHeuristics_Tooltip>
+  <AWA_Experimental_Title>Expérimental : apprendre de vos changements manuels</AWA_Experimental_Title>
+  <AWA_Experimental_Warning>Prototype. Lorsqu'il est activé, le module observe les priorités que vous modifiez à la main dans l'onglet Travail et en tire des leçons. Tout ce qu'il apprend est enregistré uniquement dans cette sauvegarde. Des imperfections sont possibles.</AWA_Experimental_Warning>
+  <AWA_Experimental_UpdateFreq>Vérifier la situation toutes les {0} heures</AWA_Experimental_UpdateFreq>
+  <AWA_Experimental_CPUWarning>La vérification est peu coûteuse ; un rafraîchissement n'a lieu que si les ajustements appris changent.</AWA_Experimental_CPUWarning>
+  <AWA_EnableExperimentalHeuristics>Activer l'apprentissage expérimental</AWA_EnableExperimentalHeuristics>
+  <AWA_EnableExperimentalHeuristics_Tooltip>Apprend des priorités que vous définissez à la main dans l'onglet Travail et s'en sert à chaque rafraîchissement. Le désactiver arrête l'apprentissage et son application, mais conserve ce qui a été appris.</AWA_EnableExperimentalHeuristics_Tooltip>
   <AWA_JobExclusion_Desc>Sélectionner les colons à exclure de {0} :</AWA_JobExclusion_Desc>
   <AWA_JobExclusion_SubDesc1>Les colons exclus ne se verront jamais attribuer ce travail par le mod.</AWA_JobExclusion_SubDesc1>
   <AWA_JobExclusion_SubDesc2>(Ils peuvent toujours être assignés manuellement dans l'onglet Travail)</AWA_JobExclusion_SubDesc2>
@@ -135,7 +135,7 @@
   <AWA_Section_Simplification>Simplification de l'interface (optionnel)</AWA_Section_Simplification>
   <AWA_Section_WorkTypes>Paramètres par type de travail</AWA_Section_WorkTypes>
   <AWA_ExperimentalButton>Expérimental</AWA_ExperimentalButton>
-  <AWA_ExperimentalButton_Tooltip>Configurer le profilage heuristique expérimental.</AWA_ExperimentalButton_Tooltip>
+  <AWA_ExperimentalButton_Tooltip>Configurer le module expérimental qui apprend de vos changements manuels.</AWA_ExperimentalButton_Tooltip>
   <AWA_Experimental_WindowTitle>Module d'heuristiques expérimental</AWA_Experimental_WindowTitle>
   <AWA_MasterPassion>Activer le curseur de passion global</AWA_MasterPassion>
   <AWA_MasterPassion_Tooltip>Remplace les curseurs de passion individuels par un seul curseur global.</AWA_MasterPassion_Tooltip>
@@ -156,5 +156,29 @@
   <AWA_ExpertMode_MaxSkill>Compétence max. : {0}</AWA_ExpertMode_MaxSkill>
   <AWA_JobExclusion_Title>Exclure des colons de {0}</AWA_JobExclusion_Title>
   <AWA_IncapableSuffix>(Incapable)</AWA_IncapableSuffix>
+
+  <!-- Module d'apprentissage expérimental et bouton Rafraîchir -->
+  <AWA_RefreshDisabledTooltip>AutoWork est désactivé (OFF). Activez-le pour rafraîchir les assignations.</AWA_RefreshDisabledTooltip>
+  <AWA_Heuristics_RememberManual>Conserver mes changements manuels</AWA_Heuristics_RememberManual>
+  <AWA_Heuristics_RememberManual_Tooltip>Quand vous modifiez à la main la priorité d'un colon, le module la conserve à chaque rafraîchissement au lieu de l'écraser, pendant le nombre de jours ci-dessous. Si vous refaites le même changement plus tard, il est conservé plus longtemps.\nUn colon que vous placez sur un travail compte dans le nombre de colons de ce travail.</AWA_Heuristics_RememberManual_Tooltip>
+  <AWA_Heuristics_MemoryDays>Conserver chaque changement manuel pendant {0} jours</AWA_Heuristics_MemoryDays>
+  <AWA_Heuristics_AdaptContext>S'adapter à la situation de la colonie</AWA_Heuristics_AdaptContext>
+  <AWA_Heuristics_AdaptContext_Tooltip>Apprend quels travaux vous rendez plus ou moins urgents dans des situations similaires (nourriture, médicaments, température, saison, bois, acier, composants). Après plusieurs fois, ce travail monte ou descend d'un niveau de priorité chaque fois qu'une situation similaire revient.</AWA_Heuristics_AdaptContext_Tooltip>
+  <AWA_Heuristics_AutoRefresh>Rafraîchir quand la situation change</AWA_Heuristics_AutoRefresh>
+  <AWA_Heuristics_AutoRefresh_Tooltip>Vérifie régulièrement la situation de la colonie et rafraîchit aussitôt qu'un ajustement appris commence ou cesse de s'appliquer, sans attendre le jour suivant. Nécessite que le module soit activé (ON).</AWA_Heuristics_AutoRefresh_Tooltip>
+  <AWA_Heuristics_LearnedHeader>Ce qui a été appris :</AWA_Heuristics_LearnedHeader>
+  <AWA_Heuristics_NoMap>Ouvrez la carte d'une colonie pour voir ce qui a été appris.</AWA_Heuristics_NoMap>
+  <AWA_Heuristics_EventCount>Changements manuels appris dans ce biome : {0}</AWA_Heuristics_EventCount>
+  <AWA_Heuristics_ChoiceCount>Changements manuels conservés : {0}</AWA_Heuristics_ChoiceCount>
+  <AWA_Heuristics_ChoiceLine>{0}, {1} : {2} (encore {3} jours)</AWA_Heuristics_ChoiceLine>
+  <AWA_Heuristics_More>…et {0} de plus</AWA_Heuristics_More>
+  <AWA_Heuristics_AdjustmentsHeader>Ajustements appliqués en ce moment sur cette carte :</AWA_Heuristics_AdjustmentsHeader>
+  <AWA_Heuristics_ShiftUp>{0} : un niveau plus urgent</AWA_Heuristics_ShiftUp>
+  <AWA_Heuristics_ShiftDown>{0} : un niveau moins urgent</AWA_Heuristics_ShiftDown>
+  <AWA_Heuristics_NoAdjustments>Aucun pour l'instant. Modifiez le même travail plusieurs fois dans une situation similaire pour apprendre un schéma au module.</AWA_Heuristics_NoAdjustments>
+  <AWA_Heuristics_Learning>Schémas encore en cours d'apprentissage : {0}</AWA_Heuristics_Learning>
+  <AWA_Heuristics_ClearButton>Oublier tout ce qui a été appris</AWA_Heuristics_ClearButton>
+  <AWA_Heuristics_ClearConfirm>Supprimer tout ce que le module expérimental a appris dans cette sauvegarde ? Cette action est irréversible.</AWA_Heuristics_ClearConfirm>
+  <AWA_Heuristics_AutoRefreshMessage>AutoWork : la situation de la colonie a changé, les priorités ont été rafraîchies selon ce qui a été appris.</AWA_Heuristics_AutoRefreshMessage>
 
 </LanguageData>

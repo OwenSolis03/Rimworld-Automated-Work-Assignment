@@ -42,7 +42,10 @@ Convenient UI:
 - Standalone settings window: draggable, resizable, with collapsible sections and explanations for every option.
 - Settings are saved per save game.
 
-Experimental (WIP): a player-profiling module that only collects local context data when enabled. It does not change assignments yet and nothing is uploaded anywhere.
+Experimental (prototype, off by default): a module that learns from the priorities you change by hand in the Work tab.
+- Keeps your manual changes for a few days instead of overwriting them on the next refresh.
+- Learns which jobs you make more or less urgent in similar situations (food, medicine, temperature, season, materials) and moves them one priority level when that situation comes back.
+Everything it learns stays in your save; nothing is uploaded anywhere.
 
 === Compatibility ===
 
@@ -68,7 +71,7 @@ Q: How does it decide who is best?
 A: In Simple Mode, a score based on the colonist's relevant skill plus a passion bonus scaled by the passion weight. In Expert Mode, by the skill-range rules you define.
 
 Q: Can I still set priorities by hand?
-A: Yes. Turn the mod off, exclude a colonist (globally or for one job), or turn off automation for a work type, and the mod will leave those priorities alone.
+A: Yes. Turn the mod off, exclude a colonist (globally or for one job), or turn off automation for a work type, and the mod will leave those priorities alone. With the experimental module on, your manual changes are also kept for a few days.
 
 Q: Does it respect zones, schedules, outfits, etc.?
 A: Yes. The mod only sets priority numbers (1-4 or off). Allowed areas, work times, apparel, tools and every other base game rule still apply.

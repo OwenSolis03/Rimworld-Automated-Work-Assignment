@@ -1,5 +1,6 @@
 ﻿using System;
-using System.Linq;
+using System.Collections.Generic;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -14,47 +15,84 @@ namespace Automated_Work_Assignment
     /// </summary>
     public class SkillPriorityRule : IExposable
     {
-        private static int? _cachedMaxSkillLevel = null;
-        
+        /// <summary>Vanilla skill cap.</summary>
+        public const int VanillaMaxSkillLevel = 20;
+
         /// <summary>
-        /// Gets the maximum skill level cap for the current game session.
+        /// Upper bound used only to sanity-check saved rules. Saved values are not clamped to the
+        /// detected cap: detection can't work while a save loads (no pawns are spawned yet), so it
+        /// used to fall back to 20 and cut every rule above 20 on each load.
+        /// </summary>
+        private const int AbsoluteMaxSkillLevel = 100;
+
+        private static int? _cachedMaxSkillLevel = null;
+
+        /// <summary>
+        /// Gets the maximum skill level cap for the current game.
         /// Defaults to 20 (Vanilla), but attempts to dynamically detect higher limits
         /// if mods like "Endless Growth" or "Duck's Insane Skills" are active.
-        /// Value is cached after the first successful detection.
+        /// Cached once pawns have actually been inspected; reset for each game by
+        /// <see cref="ResetMaxSkillLevelCache"/>.
         /// </summary>
         public static int MaxSkillLevel
         {
             get
             {
-                if (_cachedMaxSkillLevel == null)
+                if (_cachedMaxSkillLevel.HasValue) return _cachedMaxSkillLevel.Value;
+
+                int highestSkill = 0;
+                bool sawSkills = false;
+                try
                 {
-                    _cachedMaxSkillLevel = 20; // Default vanilla cap
-                    
-                    try
+                    // Detect the actual max skill level from currently spawned pawns
+                    // This handles cases where mods raise the cap dynamically or via settings
+                    List<Map> maps = Current.Game?.Maps;
+                    if (maps != null)
                     {
-                        // Detect the actual max skill level from currently spawned pawns
-                        // This handles cases where mods raise the cap dynamically or via settings
-                        var highestSkill = Find.Maps?
-                            .SelectMany(m => m.mapPawns.AllPawnsSpawned)
-                            .Where(p => p?.skills?.skills != null)
-                            .SelectMany(p => p.skills.skills)
-                            .Max(s => s?.Level ?? 0) ?? 20;
-                        
-                        // If we found skills above 20, assume extended skills are active
-                        if (highestSkill > 20)
+                        foreach (Map map in maps)
                         {
-                            // Use detected max + buffer (10), capped at 50 to prevent extreme values/overflows
-                            _cachedMaxSkillLevel = Math.Min(highestSkill + 10, 50);
-                            Log.Message($"[AWA] Detected extended skills (highest: {highestSkill}). Using skill cap of {_cachedMaxSkillLevel}");
+                            foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
+                            {
+                                List<SkillRecord> skills = pawn?.skills?.skills;
+                                if (skills == null) continue;
+                                foreach (SkillRecord skill in skills)
+                                {
+                                    if (skill == null) continue;
+                                    sawSkills = true;
+                                    if (skill.Level > highestSkill) highestSkill = skill.Level;
+                                }
+                            }
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Log.Warning($"[AWA] Could not detect max skill level: {ex.Message}. Using vanilla cap of 20.");
-                    }
                 }
-                return _cachedMaxSkillLevel.Value;
+                catch (Exception ex)
+                {
+                    Log.Warning($"[AWA] Could not detect max skill level: {ex.Message}. Using vanilla cap of {VanillaMaxSkillLevel}.");
+                }
+
+                // Nothing spawned yet (main menu, or the save is still loading): answer with the
+                // vanilla cap but don't cache it, so a later call can still detect extended skills.
+                if (!sawSkills) return VanillaMaxSkillLevel;
+
+                int cap = VanillaMaxSkillLevel;
+                if (highestSkill > VanillaMaxSkillLevel)
+                {
+                    // Use detected max + buffer (10), capped at 50 to prevent extreme values/overflows
+                    cap = Math.Min(highestSkill + 10, 50);
+                    Log.Message($"[AWA] Detected extended skills (highest: {highestSkill}). Using skill cap of {cap}");
+                }
+                _cachedMaxSkillLevel = cap;
+                return cap;
             }
+        }
+
+        /// <summary>
+        /// Forgets the detected cap so each game (new or loaded) detects its own.
+        /// Called when the mod's game components are created for a new game.
+        /// </summary>
+        internal static void ResetMaxSkillLevelCache()
+        {
+            _cachedMaxSkillLevel = null;
         }
 
         /// <summary>
@@ -115,9 +153,9 @@ namespace Automated_Work_Assignment
                 Scribe.mode == LoadSaveMode.ResolvingCrossRefs || 
                 Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                // Re-clamp to detected max (handles cases where a save is moved between mod lists)
-                MinSkill = Mathf.Clamp(MinSkill, 0, MaxSkillLevel);
-                MaxSkill = Mathf.Clamp(MaxSkill, 0, MaxSkillLevel);
+                // Only a sanity clamp: the detected cap isn't known yet while loading (see AbsoluteMaxSkillLevel)
+                MinSkill = Mathf.Clamp(MinSkill, 0, AbsoluteMaxSkillLevel);
+                MaxSkill = Mathf.Clamp(MaxSkill, 0, AbsoluteMaxSkillLevel);
                 Priority = Mathf.Clamp(Priority, 1, 4);
 
                 if (MinSkill > MaxSkill)

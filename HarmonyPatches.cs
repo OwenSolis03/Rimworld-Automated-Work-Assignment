@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using UnityEngine;
@@ -48,11 +49,32 @@ namespace Automated_Work_Assignment
 
                 // --- Patch for Experimental Heuristics ---
                 var originalSetPriority = AccessTools.Method(typeof(Pawn_WorkSettings), nameof(Pawn_WorkSettings.SetPriority));
+                var prefixSetPriority = new HarmonyMethod(typeof(HarmonyPatches), nameof(SetPriorityPrefix));
                 var postfixSetPriority = new HarmonyMethod(typeof(HarmonyPatches), nameof(SetPriorityPostfix));
-                if (originalSetPriority != null && postfixSetPriority != null)
+                if (originalSetPriority != null)
                 {
-                    harmony.Patch(originalSetPriority, postfix: postfixSetPriority);
+                    harmony.Patch(originalSetPriority, prefix: prefixSetPriority, postfix: postfixSetPriority);
                     Log.Message("[AutoWork] Patched Pawn_WorkSettings.SetPriority for heuristics.");
+                }
+
+                // Marks the Work tab cell code, so only real clicks on a priority box are learned from
+                // (not pawns joining, traits disabling work, other mods...). Without it, any change
+                // made while the Work tab is open counts as the player's.
+                Type widgetsWork = AccessTools.TypeByName("RimWorld.WidgetsWork");
+                if (widgetsWork != null)
+                {
+                    foreach (MethodInfo method in AccessTools.GetDeclaredMethods(widgetsWork))
+                    {
+                        if (method.Name != "DrawWorkBoxFor") continue;
+                        harmony.Patch(method,
+                            prefix: new HarmonyMethod(typeof(HarmonyPatches), nameof(WorkBoxPrefix)),
+                            finalizer: new HarmonyMethod(typeof(HarmonyPatches), nameof(WorkBoxFinalizer)));
+                        workBoxPatched = true;
+                    }
+                }
+                if (!workBoxPatched)
+                {
+                    Log.Warning("[AutoWork] WidgetsWork.DrawWorkBoxFor not found; heuristics will treat any priority change made with the Work tab open as manual.");
                 }
                 // -------------------------------------------------------
 
@@ -131,11 +153,17 @@ namespace Automated_Work_Assignment
                     buttonWidth,                                // Width
                     buttonHeight                                // Height
                 );
-                // Draw the refresh button.
-                if (Widgets.ButtonText(refreshButtonRect, "AWA_RefreshButton".Translate()))
+                // Draw the refresh button. It only works while the mod is ON: OFF means the mod
+                // leaves every priority alone, so the button is greyed out instead.
+                bool canRefresh = saveData.modEnabled;
+                if (Widgets.ButtonText(refreshButtonRect, "AWA_RefreshButton".Translate(), active: canRefresh) && canRefresh)
                 {
                     Log.Message("[AutoWork] Manual refresh triggered via UI button.");
                     WorkAssigner.RefreshAssignments(); // Trigger the assignment logic.
+                }
+                if (!canRefresh)
+                {
+                    TooltipHandler.TipRegion(refreshButtonRect, "AWA_RefreshDisabledTooltip".Translate());
                 }
                 
                 // --- Settings Button ---
@@ -169,16 +197,63 @@ namespace Automated_Work_Assignment
             }
         }
 
+        /// <summary>True when the Work tab cell method was found and patched.</summary>
+        private static bool workBoxPatched = false;
+
+        /// <summary>Greater than 0 while vanilla is drawing (and handling clicks on) a Work tab priority box.</summary>
+        private static int workBoxDepth = 0;
+
+        public static void WorkBoxPrefix()
+        {
+            workBoxDepth++;
+        }
+
+        /// <summary>Finalizer rather than postfix so the depth is restored even if the cell throws.</summary>
+        public static Exception WorkBoxFinalizer(Exception __exception)
+        {
+            if (workBoxDepth > 0) workBoxDepth--;
+            return __exception;
+        }
+
+        /// <summary>
+        /// True when a SetPriority call right now comes from the player clicking the Work tab,
+        /// and the heuristics module is on. Cheap checks first: SetPriority runs for every pawn
+        /// and job during a refresh.
+        /// </summary>
+        private static bool ShouldRecordPriorityChange()
+        {
+            if (WorkAssigner.IsRunningAutomatedRefresh) return false; // Ignore automated changes
+            if (workBoxPatched ? workBoxDepth == 0 : !Find.WindowStack.IsOpen<MainTabWindow_Work>()) return false;
+
+            var saveData = AutomatedWorkAssignmentMod.CurrentData;
+            return saveData != null && saveData.enableExperimentalHeuristics;
+        }
+
+        /// <summary>
+        /// Harmony Prefix patch for Pawn_WorkSettings.SetPriority.
+        /// Remembers the priority before the change, so the heuristics know which way the player moved it.
+        /// </summary>
+        public static void SetPriorityPrefix(Pawn_WorkSettings __instance, WorkTypeDef w, out int __state)
+        {
+            __state = -1;
+            try
+            {
+                if (ShouldRecordPriorityChange()) __state = __instance.GetPriority(w);
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce($"[AutoWork] Exception in SetPriorityPrefix heuristics: {ex}", 47120931);
+            }
+        }
+
         /// <summary>
         /// Harmony Postfix patch for Pawn_WorkSettings.SetPriority.
         /// Intercepts manual priority changes made by the player to feed into the heuristic learning module.
         /// </summary>
-        public static void SetPriorityPostfix(Pawn_WorkSettings __instance, WorkTypeDef w, int priority)
+        public static void SetPriorityPostfix(Pawn_WorkSettings __instance, WorkTypeDef w, int priority, int __state)
         {
-            if (WorkAssigner.IsRunningAutomatedRefresh) return; // Ignore automated changes
-
-            var saveData = AutomatedWorkAssignmentMod.CurrentData;
-            if (saveData == null || !saveData.enableExperimentalHeuristics) return;
+            // __state is -1 unless the prefix decided this change is the player's
+            if (__state < 0) return;
 
             try
             {
@@ -189,7 +264,7 @@ namespace Automated_Work_Assignment
                     var hm = Current.Game.GetComponent<Experimental.Heuristics.HeuristicManager>();
                     if (hm != null)
                     {
-                        hm.OnPlayerChangedPriority(pawn.Map, pawn, w, priority);
+                        hm.OnPlayerChangedPriority(pawn, w, __state, priority);
                     }
                 }
             }

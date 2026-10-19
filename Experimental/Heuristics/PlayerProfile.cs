@@ -15,13 +15,28 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
         public string workTypeDefName;
         public int newPriority;
 
+        /// <summary>
+        /// Priority before the change, which gives the direction the player moved it.
+        /// -1 for events saved by the earlier skeleton, which did not record it (they are not learned from).
+        /// </summary>
+        public int previousPriority = -1;
+
+        /// <summary>ThingID of the pawn whose priority was changed.</summary>
+        public string pawnID;
+
+        /// <summary>Game tick of the change; older lessons count less.</summary>
+        public int tick;
+
         public LearningEvent() { }
 
-        public LearningEvent(ContextSnapshot context, string workTypeDefName, int newPriority)
+        public LearningEvent(ContextSnapshot context, string workTypeDefName, int previousPriority, int newPriority, string pawnID, int tick)
         {
             this.context = context;
             this.workTypeDefName = workTypeDefName;
+            this.previousPriority = previousPriority;
             this.newPriority = newPriority;
+            this.pawnID = pawnID;
+            this.tick = tick;
         }
 
         public void ExposeData()
@@ -29,6 +44,9 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
             Scribe_Deep.Look(ref context, "context");
             Scribe_Values.Look(ref workTypeDefName, "workTypeDefName");
             Scribe_Values.Look(ref newPriority, "newPriority", 3);
+            Scribe_Values.Look(ref previousPriority, "previousPriority", -1);
+            Scribe_Values.Look(ref pawnID, "pawnID");
+            Scribe_Values.Look(ref tick, "tick", 0);
         }
     }
 
@@ -52,9 +70,9 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
             this.baseRainfall = tile.rainfall;
         }
 
-        public void RecordEvent(ContextSnapshot context, string workTypeDef, int priority)
+        public void RecordEvent(LearningEvent learningEvent)
         {
-            learningEvents.Add(new LearningEvent(context, workTypeDef, priority));
+            learningEvents.Add(learningEvent);
             // Limit the size to avoid memory bloat
             if (learningEvents.Count > 500)
             {

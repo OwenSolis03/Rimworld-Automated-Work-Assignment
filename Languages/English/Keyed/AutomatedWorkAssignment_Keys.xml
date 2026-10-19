@@ -81,12 +81,12 @@
   <AWA_WorkTypeNoSkill_Tooltip>{0} has no associated skill. Expert rules will use Social skill as fallback.</AWA_WorkTypeNoSkill_Tooltip>
 
   <!-- New experimental and UI keys -->
-  <AWA_Experimental_Title>Experimental Feature: Player Profiling</AWA_Experimental_Title>
-  <AWA_Experimental_Warning>WARNING: This feature collects context data (Biome, Resources, Temperature) when you manually assign priorities to create a profile of your playstyle. It may impact game performance.</AWA_Experimental_Warning>
-  <AWA_Experimental_UpdateFreq>Update Frequency: Every {0} hours</AWA_Experimental_UpdateFreq>
-  <AWA_Experimental_CPUWarning>Lower values mean it reacts faster to situation changes but consumes more CPU.</AWA_Experimental_CPUWarning>
-  <AWA_EnableExperimentalHeuristics>Enable Experimental Heuristics</AWA_EnableExperimentalHeuristics>
-  <AWA_EnableExperimentalHeuristics_Tooltip>Activates the profiling and heuristic assignment logic.</AWA_EnableExperimentalHeuristics_Tooltip>
+  <AWA_Experimental_Title>Experimental: learn from your manual changes</AWA_Experimental_Title>
+  <AWA_Experimental_Warning>Prototype. While enabled, the mod watches the priorities you change by hand in the Work tab and learns from them. Everything it learns is stored in this save only. Expect rough edges.</AWA_Experimental_Warning>
+  <AWA_Experimental_UpdateFreq>Check the situation every {0} hours</AWA_Experimental_UpdateFreq>
+  <AWA_Experimental_CPUWarning>Checking is cheap; a refresh only happens when the learned adjustments change.</AWA_Experimental_CPUWarning>
+  <AWA_EnableExperimentalHeuristics>Enable experimental learning</AWA_EnableExperimentalHeuristics>
+  <AWA_EnableExperimentalHeuristics_Tooltip>Learns from the priorities you set by hand in the Work tab and uses that in every refresh. Turning it off stops learning and applying, but keeps what was learned.</AWA_EnableExperimentalHeuristics_Tooltip>
   <AWA_JobExclusion_Desc>Select pawns to exclude from {0}:</AWA_JobExclusion_Desc>
   <AWA_JobExclusion_SubDesc1>Excluded pawns will never be assigned to this job by the mod.</AWA_JobExclusion_SubDesc1>
   <AWA_JobExclusion_SubDesc2>(They can still be manually assigned in the Work tab)</AWA_JobExclusion_SubDesc2>
@@ -102,7 +102,7 @@
   <AWA_Section_Simplification>UI Simplification (Optional)</AWA_Section_Simplification>
   <AWA_Section_WorkTypes>Work Type Settings</AWA_Section_WorkTypes>
   <AWA_ExperimentalButton>Experimental</AWA_ExperimentalButton>
-  <AWA_ExperimentalButton_Tooltip>Configure experimental heuristic profiling.</AWA_ExperimentalButton_Tooltip>
+  <AWA_ExperimentalButton_Tooltip>Configure the experimental module that learns from your manual changes.</AWA_ExperimentalButton_Tooltip>
   <AWA_Experimental_WindowTitle>Experimental Heuristics Module</AWA_Experimental_WindowTitle>
   <AWA_MasterPassion>Enable Master Passion Slider</AWA_MasterPassion>
   <AWA_MasterPassion_Tooltip>Replaces individual passion sliders with a single global slider.</AWA_MasterPassion_Tooltip>
@@ -123,5 +123,29 @@
   <AWA_ExpertMode_MaxSkill>Max skill: {0}</AWA_ExpertMode_MaxSkill>
   <AWA_JobExclusion_Title>Exclude Pawns from {0}</AWA_JobExclusion_Title>
   <AWA_IncapableSuffix>(Incapable)</AWA_IncapableSuffix>
+
+  <!-- Experimental learning module and Refresh button -->
+  <AWA_RefreshDisabledTooltip>AutoWork is OFF. Turn it ON to refresh assignments.</AWA_RefreshDisabledTooltip>
+  <AWA_Heuristics_RememberManual>Keep my manual changes</AWA_Heuristics_RememberManual>
+  <AWA_Heuristics_RememberManual_Tooltip>When you change a pawn's priority by hand, the mod keeps it on every refresh instead of overwriting it, for the number of days below. If you make the same change again later, it is kept longer.\nA pawn you put on a job counts toward that job's colonist count.</AWA_Heuristics_RememberManual_Tooltip>
+  <AWA_Heuristics_MemoryDays>Keep each manual change for {0} days</AWA_Heuristics_MemoryDays>
+  <AWA_Heuristics_AdaptContext>Adapt to the colony's situation</AWA_Heuristics_AdaptContext>
+  <AWA_Heuristics_AdaptContext_Tooltip>Learns which jobs you make more or less urgent in similar situations (food, medicine, temperature, season, wood, steel, components). Once you have done the same thing a few times, that job is moved one priority level whenever a similar situation comes back.</AWA_Heuristics_AdaptContext_Tooltip>
+  <AWA_Heuristics_AutoRefresh>Refresh when the situation changes</AWA_Heuristics_AutoRefresh>
+  <AWA_Heuristics_AutoRefresh_Tooltip>Checks the colony's situation regularly and refreshes right away when a learned adjustment starts or stops applying, instead of waiting for the next day. Needs the mod to be ON.</AWA_Heuristics_AutoRefresh_Tooltip>
+  <AWA_Heuristics_LearnedHeader>What has been learned:</AWA_Heuristics_LearnedHeader>
+  <AWA_Heuristics_NoMap>Open a colony map to see what has been learned.</AWA_Heuristics_NoMap>
+  <AWA_Heuristics_EventCount>Manual changes learned in this biome: {0}</AWA_Heuristics_EventCount>
+  <AWA_Heuristics_ChoiceCount>Manual changes being kept: {0}</AWA_Heuristics_ChoiceCount>
+  <AWA_Heuristics_ChoiceLine>{0}, {1}: {2} ({3} days left)</AWA_Heuristics_ChoiceLine>
+  <AWA_Heuristics_More>…and {0} more</AWA_Heuristics_More>
+  <AWA_Heuristics_AdjustmentsHeader>Adjustments applying on this map right now:</AWA_Heuristics_AdjustmentsHeader>
+  <AWA_Heuristics_ShiftUp>{0}: one level more urgent</AWA_Heuristics_ShiftUp>
+  <AWA_Heuristics_ShiftDown>{0}: one level less urgent</AWA_Heuristics_ShiftDown>
+  <AWA_Heuristics_NoAdjustments>None yet. Change the same job a few times in a similar situation to teach the mod a pattern.</AWA_Heuristics_NoAdjustments>
+  <AWA_Heuristics_Learning>Patterns still being learned: {0}</AWA_Heuristics_Learning>
+  <AWA_Heuristics_ClearButton>Forget everything learned</AWA_Heuristics_ClearButton>
+  <AWA_Heuristics_ClearConfirm>Delete everything the experimental module learned in this save? This cannot be undone.</AWA_Heuristics_ClearConfirm>
+  <AWA_Heuristics_AutoRefreshMessage>AutoWork: the colony's situation changed, so priorities were refreshed using what it learned.</AWA_Heuristics_AutoRefreshMessage>
 
 </LanguageData>

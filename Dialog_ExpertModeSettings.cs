@@ -316,8 +316,14 @@ namespace Automated_Work_Assignment
             }
             else
             {
+                // Never narrower than the rules already saved: a narrower slider would cut a saved
+                // "skill 25" rule down to the detected cap the moment it is drawn.
                 int maxSkillCap = SkillPriorityRule.MaxSkillLevel;
-                
+                foreach (SkillPriorityRule savedRule in rules)
+                {
+                    if (savedRule != null && savedRule.MaxSkill > maxSkillCap) maxSkillCap = savedRule.MaxSkill;
+                }
+
                 for(int i=0; i < rules.Count; i++)
                 {
                     SkillPriorityRule rule = rules[i];

@@ -31,6 +31,18 @@ namespace Automated_Work_Assignment
         public bool enableExperimentalHeuristics = false;
         public int heuristicsUpdateFrequencyHours = 24;
 
+        /// <summary>Keep the priorities the player sets by hand for a while instead of overwriting them.</summary>
+        public bool heuristicsRememberManual = true;
+
+        /// <summary>How many in-game days a manual choice is kept (longer when repeated).</summary>
+        public int heuristicsMemoryDays = 7;
+
+        /// <summary>Nudge jobs one priority level in situations where the player usually does the same.</summary>
+        public bool heuristicsAdaptToContext = true;
+
+        /// <summary>Refresh as soon as a periodic check finds the learned nudges changed, instead of waiting for the next day.</summary>
+        public bool heuristicsAutoRefresh = true;
+
         /// <summary>
         /// Defines the active assignment mode for the automated work system.
         /// </summary>
@@ -183,7 +195,11 @@ namespace Automated_Work_Assignment
             // Experimental
             Scribe_Values.Look(ref enableExperimentalHeuristics, "enableExperimentalHeuristics", false);
             Scribe_Values.Look(ref heuristicsUpdateFrequencyHours, "heuristicsUpdateFrequencyHours", 24);
-            
+            Scribe_Values.Look(ref heuristicsRememberManual, "heuristicsRememberManual", true);
+            Scribe_Values.Look(ref heuristicsMemoryDays, "heuristicsMemoryDays", 7);
+            Scribe_Values.Look(ref heuristicsAdaptToContext, "heuristicsAdaptToContext", true);
+            Scribe_Values.Look(ref heuristicsAutoRefresh, "heuristicsAutoRefresh", true);
+
             // Advanced Features
             Scribe_Values.Look(ref assignmentMode, "assignmentMode", AssignmentMode.Simple);
             Scribe_Values.Look(ref forceEmergencyPriorities, "forceEmergencyPriorities", true);
@@ -217,6 +233,8 @@ namespace Automated_Work_Assignment
                 if (excludedPawnIDs == null) excludedPawnIDs = new List<string>();
                 if (excludedWorkTypeDefNames == null) excludedWorkTypeDefNames = new List<string>();
                 if (perJobExcludedPawnIDs == null) perJobExcludedPawnIDs = new Dictionary<string, List<string>>();
+                heuristicsMemoryDays = UnityEngine.Mathf.Clamp(heuristicsMemoryDays, 1, 60);
+                heuristicsUpdateFrequencyHours = UnityEngine.Mathf.Clamp(heuristicsUpdateFrequencyHours, 1, 48);
             }
         }
     }

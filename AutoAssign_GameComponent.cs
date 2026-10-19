@@ -28,8 +28,11 @@ namespace Automated_Work_Assignment
         /// This constructor ensures that the ExpertModeRuleManager is also present in the game's components.
         /// </summary>
         /// <param name="game">The current <see cref="Verse.Game"/> instance this component belongs to.</param>
-        public AutoAssign_GameComponent(Game game) 
+        public AutoAssign_GameComponent(Game game)
         {
+            // A new game (or a loaded one) has its own pawns: detect the skill cap again
+            SkillPriorityRule.ResetMaxSkillLevelCache();
+
             // Ensure the ExpertModeRuleManager component is attached to the game to handle advanced rules
             if (game.GetComponent<ExpertModeRuleManager>() == null)
             {
@@ -101,10 +104,16 @@ namespace Automated_Work_Assignment
                         lastHeuristicTick = Find.TickManager.TicksGame;
                         try
                         {
+                            // Re-checks the colony's situation. When the learned nudges for it changed
+                            // (food just ran low, winter arrived...), refresh now instead of next day.
                             var hm = Current.Game.GetComponent<Experimental.Heuristics.HeuristicManager>();
-                            if (hm != null && Find.CurrentMap != null)
+                            if (hm != null && Find.CurrentMap != null
+                                && hm.PeriodicUpdate(Find.CurrentMap, currentSaveData)
+                                && currentSaveData.modEnabled && currentSaveData.heuristicsAutoRefresh)
                             {
-                                hm.ApplyHeuristics(Find.CurrentMap);
+                                Log.Message("[AutoWork] Colony situation changed; refreshing with learned adjustments...");
+                                WorkAssigner.RefreshAssignments();
+                                Messages.Message("AWA_Heuristics_AutoRefreshMessage".Translate(), MessageTypeDefOf.NeutralEvent, false);
                             }
                         }
                         catch (Exception ex)

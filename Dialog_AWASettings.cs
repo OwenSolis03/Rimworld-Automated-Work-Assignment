@@ -618,14 +618,16 @@ namespace Automated_Work_Assignment
                             bool primaryBandActive = saveData.gradualBackupScaling && saveData.bandPrimaryGroup;
 
                             Rect priorityGroupRect = new Rect(rowCurrentX + sliderWidth + 5f, rowCenterY, sliderWidth, controlAreaHeight);
-                            float tempPriority = Mathf.Clamp(currentSetting.priority, 0, 4);
+                            // Range is 1-4: the selected group always works (Count 0 is how a job is turned
+                            // off), and GetWorkSetting clamps 0 back to 1, so an OFF end never stuck.
+                            float tempPriority = Mathf.Clamp(currentSetting.priority, 1, 4);
                             // "P" prefix matches the band sliders (Backup/Primary top-bottom) so every
                             // priority number in the row reads as the same unit at a glance.
-                            string priorityLabelArg = currentSetting.priority == 0 ? "AWA_Off".Translate().ToString() : ("P" + currentSetting.priority);
+                            string priorityLabelArg = "P" + currentSetting.priority;
                             float newPriority = Widgets.HorizontalSlider(
                                 priorityGroupRect,
                                 tempPriority,
-                                0f, 4f,
+                                1f, 4f,
                                 true,
                                 (primaryBandActive ? "AWA_PrimaryBandTopLabel" : "AWA_PriorityFieldLabel").Translate(priorityLabelArg),
                                 "AWA_SliderUrgent".Translate(), "AWA_SliderLast".Translate(),
@@ -682,13 +684,14 @@ namespace Automated_Work_Assignment
                             {
                                 Rect primaryBottomRect = new Rect(secondRowStartX, secondRowY + 24f, sliderWidth, 22f);
                                 string primaryBottomLabel = "AWA_PrimaryBandBottomLabel".Translate("P" + currentSetting.primaryBandBottom);
+                                // A band bottom is a real priority (1-4); it is clamped to the top anyway.
                                 float newPrimaryBottom = Widgets.HorizontalSlider(
                                     primaryBottomRect,
                                     currentSetting.primaryBandBottom,
-                                    0f, 4f,
+                                    1f, 4f,
                                     true,
                                     primaryBottomLabel,
-                                    "AWA_Off".Translate(), "P4",
+                                    "P1", "P4",
                                     roundTo: 1f
                                 );
                                 int primaryBottom = (int)newPrimaryBottom;
@@ -728,10 +731,10 @@ namespace Automated_Work_Assignment
                                 float newBandBottom = Widgets.HorizontalSlider(
                                     bandBottomRect,
                                     currentSetting.backupBandBottom,
-                                    0f, 4f,
+                                    1f, 4f,
                                     true,
                                     bandBottomLabel,
-                                    "AWA_Off".Translate(), "P4",
+                                    "P1", "P4",
                                     roundTo: 1f
                                 );
 
