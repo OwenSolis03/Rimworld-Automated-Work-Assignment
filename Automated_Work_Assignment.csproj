@@ -96,6 +96,24 @@
   </Target>
 
   <!--
+    [LFS] UI Rethemed Core, optional (1.6 and 1.7 only): compiles the themed skin (RethemedSkin.cs) and
+    defines RETHEMED. Never copied or redistributed; at runtime the Core mod provides it when active.
+    Without the DLL the build has no theme and every window stays vanilla. Override with
+        -p:RethemedCoreDll=<path to the UIRethemedCore.dll of that game version>
+  -->
+  <PropertyGroup Condition="'$(RimWorldVersion)' != '1.5'">
+    <RethemedCoreDll Condition="'$(RethemedCoreDll)' == ''">C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\3832843406\Versions\$(RimWorldVersion)\Assemblies\UIRethemedCore.dll</RethemedCoreDll>
+    <DefineConstants Condition="Exists('$(RethemedCoreDll)')">$(DefineConstants);RETHEMED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RimWorldVersion)' != '1.5' And Exists('$(RethemedCoreDll)')">
+    <Reference Include="UIRethemedCore" HintPath="$(RethemedCoreDll)" Private="false" />
+  </ItemGroup>
+  <Target Name="ReportRethemed" BeforeTargets="CoreCompile" Condition="'$(RimWorldVersion)' != '1.5'">
+    <Message Importance="high" Condition="Exists('$(RethemedCoreDll)')" Text="[LFS] UI Rethemed support: ON ($(RethemedCoreDll))" />
+    <Warning Condition="!Exists('$(RethemedCoreDll)')" Text="[LFS] UI Rethemed Core not found at '$(RethemedCoreDll)'; building without its style. Pass -p:RethemedCoreDll=... to include it." />
+  </Target>
+
+  <!--
     Optional convenience: mirror About/ + Languages/ and drop the freshly built
     assembly into a local RimWorld install. Automatically skipped when that folder
     is absent (CI, other machines, no Steam), so it never breaks a plain build.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Verse;
 
 namespace Automated_Work_Assignment
@@ -26,6 +27,21 @@ namespace Automated_Work_Assignment
         /// assignment system entirely, regardless of the per-pawn exclusion list.
         /// </summary>
         public bool excludeChildren = false;
+
+        /// <summary>
+        /// If true, colonists that have a work template assigned in [LFS] UI Rethemed - Work are
+        /// left alone: the template decides their priorities, not this mod. Off by default: LFS's own
+        /// auto assign gives everyone a template, which would silently leave this mod nobody to manage.
+        /// </summary>
+        public bool respectLfsTemplates = false;
+
+        /// <summary>
+        /// Highest priority the stored priorities (work settings, Expert rules, remembered manual
+        /// choices) were set on: 4 in the base game, up to 9 with [LFS] UI Rethemed - Work. When the
+        /// game's scale differs, <see cref="SyncPriorityScale"/> rescales them. Saves from before scale
+        /// support have no value and were on 1-4.
+        /// </summary>
+        public int priorityScale = LfsWork.VanillaMax;
 
         // --- Experimental Settings ---
         public bool enableExperimentalHeuristics = false;
@@ -59,7 +75,13 @@ namespace Automated_Work_Assignment
             /// <summary>
             /// Tries to apply Expert Mode rules first; if no rule matches, falls back to Simple Mode settings.
             /// </summary>
-            Hybrid
+            Hybrid,
+            /// <summary>
+            /// Automatically optimizes job counts and priorities colony-wide using real pawn stats
+            /// (skills, passions, body parts, apparel, tools, traits, genes), comparative advantage,
+            /// live map demand, and unfinished-work protection.
+            /// </summary>
+            Optimized
         }
         
         /// <summary>
@@ -144,9 +166,14 @@ namespace Automated_Work_Assignment
                 workSettings = new Dictionary<string, WorkSettingValues>();
             }
 
+            // Before the range validation below, which would cut values saved on a wider scale
+            SyncPriorityScale();
+
             if (!workSettings.TryGetValue(workTypeDefName, out WorkSettingValues setting))
             {
                 setting = new WorkSettingValues();
+                // The default priority (3) is meant on the base game's 1-4
+                setting.priority = LfsWork.Remap(setting.priority, LfsWork.VanillaMax, WorkSettingValues.MaxPriority);
                 workSettings.Add(workTypeDefName, setting);
             }
 
@@ -164,6 +191,64 @@ namespace Automated_Work_Assignment
             if (setting.primaryBandBottom > WorkSettingValues.MaxPriority) setting.primaryBandBottom = WorkSettingValues.MaxPriority;
 
             return setting;
+        }
+
+        /// <summary>
+        /// Rescales every stored priority when the game's priority range changed since they were set
+        /// (e.g. [LFS] UI Rethemed - Work added, removed, or its maximum changed), the same way that
+        /// mod rescales the colonists' priorities: the most and least urgent levels stay at the ends.
+        /// Cheap when nothing changed, so it is called before priorities are read or written.
+        /// </summary>
+        public void SyncPriorityScale()
+        {
+            int current = WorkSettingValues.MaxPriority;
+            if (priorityScale == current) return;
+            int from = Mathf.Clamp(priorityScale, LfsWork.VanillaMax, LfsWork.AbsoluteMax);
+            priorityScale = current;
+            if (from == current) return;
+
+            try
+            {
+                if (workSettings != null)
+                {
+                    foreach (WorkSettingValues setting in workSettings.Values)
+                    {
+                        if (setting == null) continue;
+                        setting.priority = LfsWork.Remap(setting.priority, from, current);
+                        setting.fallbackPriority = LfsWork.Remap(setting.fallbackPriority, from, current);
+                        setting.backupBandBottom = LfsWork.Remap(setting.backupBandBottom, from, current);
+                        setting.primaryBandBottom = LfsWork.Remap(setting.primaryBandBottom, from, current);
+                    }
+                }
+
+                var expertManager = Current.Game?.GetComponent<ExpertModeRuleManager>();
+                if (expertManager?.workTypeRules != null)
+                {
+                    foreach (List<SkillPriorityRule> rules in expertManager.workTypeRules.Values)
+                    {
+                        if (rules == null) continue;
+                        foreach (SkillPriorityRule rule in rules)
+                        {
+                            if (rule != null) rule.Priority = LfsWork.Remap(rule.Priority, from, current);
+                        }
+                    }
+                }
+
+                var heuristics = Current.Game?.GetComponent<Experimental.Heuristics.HeuristicManager>();
+                if (heuristics != null)
+                {
+                    foreach (Experimental.Heuristics.PawnWorkPreference choice in heuristics.ManualChoices)
+                    {
+                        if (choice != null) choice.priority = LfsWork.Remap(choice.priority, from, current);
+                    }
+                }
+
+                Log.Message($"[AutoWork] Priority range changed from 1-{from} to 1-{current}; saved priorities were rescaled.");
+            }
+            catch (System.Exception ex)
+            {
+                Log.Error($"[AutoWork] Exception rescaling saved priorities from 1-{from} to 1-{current}: {ex}");
+            }
         }
 
         /// <summary>
@@ -191,7 +276,9 @@ namespace Automated_Work_Assignment
             Scribe_Values.Look(ref enableDailyRefresh, "enableDailyRefresh_perSave", true);
             Scribe_Values.Look(ref roundUpPercentage, "roundUpPercentage", false);
             Scribe_Values.Look(ref excludeChildren, "excludeChildren", false);
-            
+            Scribe_Values.Look(ref respectLfsTemplates, "respectLfsTemplates", false);
+            Scribe_Values.Look(ref priorityScale, "priorityScale", LfsWork.VanillaMax, forceSave: true);
+
             // Experimental
             Scribe_Values.Look(ref enableExperimentalHeuristics, "enableExperimentalHeuristics", false);
             Scribe_Values.Look(ref heuristicsUpdateFrequencyHours, "heuristicsUpdateFrequencyHours", 24);

@@ -36,7 +36,7 @@ namespace Automated_Work_Assignment
         /// <summary>
         /// Main entry point for the assignment logic.
         /// Iterates through all work types, filters eligible colonists, calculates required counts,
-        /// and delegates the specific priority assignment to <see cref="AssignWorkPriorities"/>.
+        /// and applies what <see cref="PlanWorkType"/> works out for each one.
         /// </summary>
         public static void RefreshAssignments()
         {
@@ -64,7 +64,7 @@ namespace Automated_Work_Assignment
             try
             {
                 workTypesToManage = DefDatabase<WorkTypeDef>.AllDefsListForReading
-                    .Where(wtd => wtd != null && wtd.workTags != WorkTags.None)
+                    .Where(IsManagedWorkType)
                     .ToList();
             }
             catch (Exception ex) 
@@ -78,6 +78,10 @@ namespace Automated_Work_Assignment
             // Resolves the Vanilla Skills Expanded passion hooks used by CalculateSuitability.
             // Nothing called it before, so VSE passions were never read. No-op after the first call.
             ModDetector.EnsureReflectionInitialized();
+
+            // Saved priorities follow the game's current range (1-4, or up to 1-9 with
+            // [LFS] UI Rethemed - Work) before anything reads them, heuristics included.
+            saveData.SyncPriorityScale();
 
             // PERFORMANCE OPTIMIZATION: Retrieve the ExpertManager once here instead of inside the loop
             ExpertModeRuleManager expertManager = null;
@@ -127,59 +131,30 @@ namespace Automated_Work_Assignment
             ExpertModeRuleManager expertManager,
             HeuristicAdjustments heuristics)
         {
+            if (saveData.assignmentMode == AutomatedWork_SaveData.AssignmentMode.Optimized)
+            {
+                Dictionary<WorkTypeDef, WorkTypePlan> optimizedPlans = ColonyOptimizer.PlanAllWorkTypes(
+                    workTypesToManage, saveData, heuristics, commitUnfinishedLocks: true);
+                foreach (KeyValuePair<WorkTypeDef, WorkTypePlan> kv in optimizedPlans)
+                {
+                    if (kv.Value == null) continue;
+                    foreach (PlannedPriority entry in kv.Value.entries)
+                    {
+                        entry.pawn.workSettings?.SetPriority(kv.Key, entry.priority);
+                    }
+                }
+                return;
+            }
+
             foreach (WorkTypeDef workType in workTypesToManage)
             {
                 try
                 {
-                    if (workType == null) continue;
-
-                    // Skip work types specifically excluded by the user
-                    if (saveData.excludedWorkTypeDefNames != null && saveData.excludedWorkTypeDefNames.Contains(workType.defName))
+                    WorkTypePlan plan = PlanWorkType(workType, saveData, expertManager, heuristics);
+                    if (plan == null) continue;
+                    foreach (PlannedPriority entry in plan.entries)
                     {
-                        continue;
-                    }
-
-                    List<Pawn> eligibleForThisJob = GetEligibleColonistsForJob(saveData, workType);
-                    if (!eligibleForThisJob.Any()) continue;
-
-                    WorkSettingValues workSetting = saveData.GetWorkSetting(workType.defName);
-                    if (workSetting == null) 
-                    { 
-                        Log.ErrorOnce($"[AutoWork] Null workSetting for {workType.defName}", workType.defName.GetHashCode() ^ 1); 
-                        continue; 
-                    }
-
-                    // Determine how many pawns should be assigned
-                    int finalDesiredCount;
-                    if (workSetting.usePercentage)
-                    {
-                        finalDesiredCount = CalculateCountFromPercentage(workSetting.percentage, eligibleForThisJob.Count, saveData.roundUpPercentage);
-                    }
-                    else
-                    {
-                        finalDesiredCount = workSetting.count;
-                    }
-                    finalDesiredCount = Mathf.Min(finalDesiredCount, eligibleForThisJob.Count);
-                    
-                    if (finalDesiredCount > 0)
-                    {
-                        AssignWorkPriorities(workType, finalDesiredCount, workSetting, eligibleForThisJob, saveData, expertManager, heuristics);
-                    }
-                    else
-                    {
-                        // If desired count is 0, disable this work for all eligible pawns,
-                        // except where the player recently chose a priority by hand (heuristics).
-                        Dictionary<string, int> pinned = heuristics?.GetPinnedPriorities(workType);
-                        foreach (Pawn pawn in eligibleForThisJob)
-                        {
-                            if (pawn == null) continue;
-                            int priority = DefaultPriority;
-                            if (pinned != null && !pawn.WorkTypeIsDisabled(workType) && pinned.TryGetValue(pawn.ThingID, out int pinnedPriority))
-                            {
-                                priority = pinnedPriority;
-                            }
-                            pawn.workSettings?.SetPriority(workType, priority);
-                        }
+                        entry.pawn.workSettings?.SetPriority(workType, entry.priority);
                     }
                 }
                 catch (Exception ex)
@@ -187,6 +162,161 @@ namespace Automated_Work_Assignment
                     Log.Error($"[AutoWork] Exception processing '{workType?.defName ?? "NULL"}': {ex}");
                 }
             }
+        }
+
+        /// <summary>
+        /// Sets a single pawn priority as an automated change (so heuristics ignores it).
+        /// Used by <see cref="UnfinishedWorkGuard"/> when an unfinished item finishes.
+        /// </summary>
+        internal static void ApplyAutomatedPriority(Pawn pawn, WorkTypeDef workType, int priority)
+        {
+            if (pawn?.workSettings == null || workType == null || pawn.WorkTypeIsDisabled(workType)) return;
+            bool wasRunning = IsRunningAutomatedRefresh;
+            IsRunningAutomatedRefresh = true;
+            try
+            {
+                pawn.workSettings.SetPriority(workType, priority);
+            }
+            finally
+            {
+                IsRunningAutomatedRefresh = wasRunning;
+            }
+        }
+
+        /// <summary>
+        /// True for the work types this mod manages: the ones the Work tab shows as a column.
+        /// Hidden ones (visible = false), such as Apex Mechanoids' mechanoid-only jobs or Allow Tool's
+        /// FinishingOff, never appear there; listing them showed duplicates like a second "handle" or "warden".
+        /// </summary>
+        internal static bool IsManagedWorkType(WorkTypeDef workType)
+        {
+            return workType != null && workType.visible && workType.workTags != WorkTags.None;
+        }
+
+        /// <summary>Why a pawn gets the priority in a <see cref="WorkTypePlan"/>.</summary>
+        internal enum PlanKind
+        {
+            /// <summary>Can't do the job (trait, backstory...): turned off.</summary>
+            Incapable,
+            /// <summary>The player set it by hand recently (experimental heuristics): kept as is.</summary>
+            Pinned,
+            /// <summary>Temporarily kept at current priority until their unfinished item completes (Optimized mode).</summary>
+            Finishing,
+            /// <summary>One of the colonists chosen for the job.</summary>
+            Selected,
+            /// <summary>Not chosen: gets the backup priority (0 = off).</summary>
+            Backup
+        }
+
+        /// <summary>One pawn's priority for one work type, as the next refresh would set it.</summary>
+        internal struct PlannedPriority
+        {
+            public Pawn pawn;
+            public int priority;
+            public PlanKind kind;
+
+            public PlannedPriority(Pawn pawn, int priority, PlanKind kind)
+            {
+                this.pawn = pawn;
+                this.priority = priority;
+                this.kind = kind;
+            }
+        }
+
+        /// <summary>
+        /// What a refresh would do for one work type, without doing it: the settings window shows it
+        /// as a preview and the refresh applies it, so both always agree.
+        /// </summary>
+        internal class WorkTypePlan
+        {
+            /// <summary>Colonists the settings ask for (count, or the percentage turned into a count).</summary>
+            public int requested;
+            /// <summary>Colonists that could take the job (eligible and capable).</summary>
+            public int capable;
+            /// <summary>Colonists the job actually gets: chosen, or pinned by hand at least as urgent.</summary>
+            public int assigned;
+            /// <summary>Every eligible pawn with the priority it would get, best first.</summary>
+            public List<PlannedPriority> entries = new List<PlannedPriority>();
+        }
+
+        /// <summary>
+        /// Works out the priorities the next refresh would give for <paramref name="workType"/>.
+        /// Returns null for a work type the mod doesn't manage (turned off for automation).
+        /// </summary>
+        internal static WorkTypePlan PlanWorkType(
+            WorkTypeDef workType,
+            AutomatedWork_SaveData saveData,
+            ExpertModeRuleManager expertManager,
+            HeuristicAdjustments heuristics)
+        {
+            if (workType == null || saveData == null) return null;
+
+            // Skip work types specifically excluded by the user
+            if (saveData.excludedWorkTypeDefNames != null && saveData.excludedWorkTypeDefNames.Contains(workType.defName))
+            {
+                return null;
+            }
+
+            WorkSettingValues workSetting = saveData.GetWorkSetting(workType.defName);
+            if (workSetting == null)
+            {
+                Log.ErrorOnce($"[AutoWork] Null workSetting for {workType.defName}", workType.defName.GetHashCode() ^ 1);
+                return null;
+            }
+
+            WorkTypePlan plan = new WorkTypePlan();
+            List<Pawn> eligibleForThisJob = GetEligibleColonistsForJob(saveData, workType);
+            foreach (Pawn pawn in eligibleForThisJob)
+            {
+                if (pawn != null && !pawn.WorkTypeIsDisabled(workType)) plan.capable++;
+            }
+
+            // Determine how many pawns should be assigned
+            int finalDesiredCount;
+            if (workSetting.usePercentage)
+            {
+                finalDesiredCount = CalculateCountFromPercentage(workSetting.percentage, eligibleForThisJob.Count, saveData.roundUpPercentage);
+            }
+            else
+            {
+                finalDesiredCount = workSetting.count;
+            }
+            plan.requested = finalDesiredCount;
+            if (!eligibleForThisJob.Any()) return plan;
+            finalDesiredCount = Mathf.Min(finalDesiredCount, eligibleForThisJob.Count);
+
+            if (finalDesiredCount > 0)
+            {
+                PlanWorkPriorities(workType, finalDesiredCount, workSetting, eligibleForThisJob, saveData, expertManager, heuristics, plan.entries);
+            }
+            else
+            {
+                // If desired count is 0, disable this work for all eligible pawns,
+                // except where the player recently chose a priority by hand (heuristics).
+                Dictionary<string, int> pinned = heuristics?.GetPinnedPriorities(workType);
+                foreach (Pawn pawn in eligibleForThisJob)
+                {
+                    if (pawn == null) continue;
+                    if (pinned != null && !pawn.WorkTypeIsDisabled(workType) && pinned.TryGetValue(pawn.ThingID, out int pinnedPriority))
+                    {
+                        plan.entries.Add(new PlannedPriority(pawn, pinnedPriority, PlanKind.Pinned));
+                    }
+                    else
+                    {
+                        plan.entries.Add(new PlannedPriority(pawn, DefaultPriority, pawn.WorkTypeIsDisabled(workType) ? PlanKind.Incapable : PlanKind.Backup));
+                    }
+                }
+            }
+
+            foreach (PlannedPriority entry in plan.entries)
+            {
+                if (entry.kind == PlanKind.Selected
+                    || (entry.kind == PlanKind.Pinned && entry.priority > 0 && entry.priority <= workSetting.priority))
+                {
+                    plan.assigned++;
+                }
+            }
+            return plan;
         }
 
         /// <summary>
@@ -219,6 +349,7 @@ namespace Automated_Work_Assignment
             List<Pawn> eligiblePawns = new List<Pawn>();
             List<string> excludedIDs = saveData?.excludedPawnIDs ?? new List<string>();
             bool excludeChildren = saveData?.excludeChildren ?? false;
+            bool skipTemplatePawns = (saveData?.respectLfsTemplates ?? false) && LfsWork.Active;
 
             if (Find.CurrentMap == null) return eligiblePawns;
 
@@ -234,7 +365,8 @@ namespace Automated_Work_Assignment
                         && p.MentalStateDef == null
                         && p.workSettings != null
                         && (!excludeChildren || p.DevelopmentalStage.Adult())
-                        && !excludedIDs.Contains(p.ThingID))
+                        && !excludedIDs.Contains(p.ThingID)
+                        && !(skipTemplatePawns && LfsWork.FollowsTemplate(p)))
                     {
                         eligiblePawns.Add(p);
                     }
@@ -263,6 +395,7 @@ namespace Automated_Work_Assignment
             List<Pawn> eligiblePawns = new List<Pawn>();
             List<string> globalExcludedIDs = saveData?.excludedPawnIDs ?? new List<string>();
             bool excludeChildren = saveData?.excludeChildren ?? false;
+            bool skipTemplatePawns = (saveData?.respectLfsTemplates ?? false) && LfsWork.Active;
             List<string> jobExcludedIDs = new List<string>();
             
             if (saveData?.perJobExcludedPawnIDs != null && 
@@ -286,7 +419,8 @@ namespace Automated_Work_Assignment
                         && p.workSettings != null
                         && (!excludeChildren || p.DevelopmentalStage.Adult())
                         && !globalExcludedIDs.Contains(p.ThingID)
-                        && !jobExcludedIDs.Contains(p.ThingID))
+                        && !jobExcludedIDs.Contains(p.ThingID)
+                        && !(skipTemplatePawns && LfsWork.FollowsTemplate(p)))
                     {
                         eligiblePawns.Add(p);
                     }
@@ -344,49 +478,7 @@ namespace Automated_Work_Assignment
 
                 if (skill != null)
                 {
-                    // Vanilla passions always use the vanilla table, so installing VSE never changes
-                    // how None / Minor / Major pawns are scored.
-                    float passionBonus = skill.passion switch
-                    {
-                        Passion.Major => 5f,
-                        Passion.Minor => 2.5f,
-                        _ => 0f
-                    };
-
-                    // Extra passions added by Vanilla Skills Expanded (enum values past Major) are scored
-                    // from their learn rate on the same scale: 5 * (rate - 0.5) reproduces the vanilla
-                    // 2.5 / 5 for Minor (1.0x) / Major (1.5x), and gives 0 at or below 0.5x.
-                    if (skill.passion > Passion.Major && ModDetector.VSEIsActive && ModDetector.VSEReflectionSuccess)
-                    {
-                        try 
-                        {
-                            if (ModDetector.VSE_PassionToDefDelegate != null && ModDetector.VSE_GetLearnRateDelegate != null)
-                            {
-                                object passionDefObj = ModDetector.VSE_PassionToDefDelegate(skill.passion);
-                                if (passionDefObj != null) 
-                                {
-                                    float learnRateFactor = ModDetector.VSE_GetLearnRateDelegate(passionDefObj);
-                                    passionBonus = Mathf.Max(0f, (learnRateFactor - 0.5f) * 5f);
-                                }
-                            }
-                            // Fallback to slower reflection if delegates failed but VSE is present
-                            else if (ModDetector.VSE_PassionToDefMethod != null && ModDetector.VSE_LearnRateFactorField != null)
-                            {
-                                object passionDefObj = ModDetector.VSE_PassionToDefMethod.Invoke(null, new object[] { skill.passion });
-                                if (passionDefObj != null && ModDetector.VSE_LearnRateFactorField.GetValue(passionDefObj) is float learnRateFactor)
-                                {
-                                    passionBonus = Mathf.Max(0f, (learnRateFactor - 0.5f) * 5f);
-                                }
-                            }
-                        } 
-                        catch (Exception ex) 
-                        { 
-                            Log.ErrorOnce($"[AWA] VSE error for {pawn.LabelShortCap},{skill.def.defName}: {ex.Message}", 
-                                pawn.thingIDNumber ^ skill.def.shortHash ^ 2028); 
-                        }
-                    }
-
-                    score += passionBonus * passionWeight;
+                    score += GetPassionBonus(pawn, skill) * passionWeight;
                 }
                 
                 // Ensure a minimum score for existing skills
@@ -405,9 +497,52 @@ namespace Automated_Work_Assignment
         }
 
         /// <summary>
-        /// Applies priority settings to the list of eligible colonists.
-        /// Sorts the colonists by suitability/passion and assigns priorities based on the selected mode.
+        /// Computes the base passion bonus for a skill record (vanilla Minor=2.5, Major=5,
+        /// and Vanilla Skills Expanded custom passions scaled from their learnRateFactor).
         /// </summary>
+        internal static float GetPassionBonus(Pawn pawn, SkillRecord skill)
+        {
+            if (skill == null) return 0f;
+
+            float passionBonus = skill.passion switch
+            {
+                Passion.Major => 5f,
+                Passion.Minor => 2.5f,
+                _ => 0f
+            };
+
+            if (skill.passion > Passion.Major && ModDetector.VSEIsActive && ModDetector.VSEReflectionSuccess)
+            {
+                try
+                {
+                    if (ModDetector.VSE_PassionToDefDelegate != null && ModDetector.VSE_GetLearnRateDelegate != null)
+                    {
+                        object passionDefObj = ModDetector.VSE_PassionToDefDelegate(skill.passion);
+                        if (passionDefObj != null)
+                        {
+                            float learnRateFactor = ModDetector.VSE_GetLearnRateDelegate(passionDefObj);
+                            passionBonus = Mathf.Max(0f, (learnRateFactor - 0.5f) * 5f);
+                        }
+                    }
+                    else if (ModDetector.VSE_PassionToDefMethod != null && ModDetector.VSE_LearnRateFactorField != null)
+                    {
+                        object passionDefObj = ModDetector.VSE_PassionToDefMethod.Invoke(null, new object[] { skill.passion });
+                        if (passionDefObj != null && ModDetector.VSE_LearnRateFactorField.GetValue(passionDefObj) is float learnRateFactor)
+                        {
+                            passionBonus = Mathf.Max(0f, (learnRateFactor - 0.5f) * 5f);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.ErrorOnce($"[AWA] VSE error for {pawn?.LabelShortCap},{skill.def?.defName}: {ex.Message}",
+                        (pawn?.thingIDNumber ?? 0) ^ (skill.def?.shortHash ?? 0) ^ 2028);
+                }
+            }
+
+            return passionBonus;
+        }
+
         /// <summary>
         /// Maps a suitability rank to a priority inside a contiguous band [top..bottom].
         /// Rank 0 is the best pawn and gets <paramref name="top"/> (the most urgent number);
@@ -447,14 +582,20 @@ namespace Automated_Work_Assignment
             return PriorityForRank(rank, count, top, workSetting.primaryBandBottom);
         }
 
-        private static void AssignWorkPriorities(
+        /// <summary>
+        /// Plans the priorities for one work type: sorts the colonists by suitability/passion and
+        /// adds each one's priority to <paramref name="plan"/> based on the selected mode, best first.
+        /// Nothing is changed in the game here; <see cref="AssignAllWorkTypes"/> applies the plan.
+        /// </summary>
+        private static void PlanWorkPriorities(
             WorkTypeDef workType,
             int desiredCount,
             WorkSettingValues workSetting,
             List<Pawn> colonists,
             AutomatedWork_SaveData saveData,
             ExpertModeRuleManager expertManager, // ADDED: Passed expertManager directly
-            HeuristicAdjustments heuristics)
+            HeuristicAdjustments heuristics,
+            List<PlannedPriority> plan)
         {
             if (workType == null || colonists == null || saveData == null || workSetting == null) return;
 
@@ -487,7 +628,7 @@ namespace Automated_Work_Assignment
                 else 
                 { 
                     // Pawn is ineligible (incapable), ensure priority is 0
-                    pawn.workSettings.SetPriority(workType, DefaultPriority); 
+                    plan.Add(new PlannedPriority(pawn, DefaultPriority, PlanKind.Incapable));
                 }
             }
             
@@ -519,15 +660,21 @@ namespace Automated_Work_Assignment
             Dictionary<string, int> pinned = heuristics?.GetPinnedPriorities(workType);
             if (pinned != null)
             {
-                for (int i = suitabilityList.Count - 1; i >= 0; i--)
+                List<PawnSuitability> remaining = new List<PawnSuitability>(suitabilityList.Count);
+                for (int i = 0; i < suitabilityList.Count; i++)
                 {
                     Pawn pawn = suitabilityList[i].pawn;
-                    if (!pinned.TryGetValue(pawn.ThingID, out int pinnedPriority)) continue;
-
-                    pawn.workSettings.SetPriority(workType, pinnedPriority);
-                    if (pinnedPriority > 0 && pinnedPriority <= workSetting.priority) desiredCount--;
-                    suitabilityList.RemoveAt(i);
+                    if (pinned.TryGetValue(pawn.ThingID, out int pinnedPriority))
+                    {
+                        plan.Add(new PlannedPriority(pawn, pinnedPriority, PlanKind.Pinned));
+                        if (pinnedPriority > 0 && pinnedPriority <= workSetting.priority) desiredCount--;
+                    }
+                    else
+                    {
+                        remaining.Add(suitabilityList[i]);
+                    }
                 }
+                suitabilityList = remaining;
                 if (desiredCount < 0) desiredCount = 0;
             }
 
@@ -636,7 +783,7 @@ namespace Automated_Work_Assignment
                     priorityToAssign = 1;
                 }
                 
-                pawnToAssign?.workSettings?.SetPriority(workType, priorityToAssign);
+                if (pawnToAssign != null) plan.Add(new PlannedPriority(pawnToAssign, priorityToAssign, PlanKind.Selected));
                 if (pawnToAssign != null) assignedPawns.Add(pawnToAssign);
             }
             
@@ -665,7 +812,7 @@ namespace Automated_Work_Assignment
                     ? PriorityForRank(b, backups.Count, fallbackPriority, backupBandBottom)
                     : fallbackPriority;
                 priorityToAssign = HeuristicAdjustments.ApplyShift(priorityToAssign, contextShift);
-                backups[b].workSettings?.SetPriority(workType, priorityToAssign);
+                plan.Add(new PlannedPriority(backups[b], priorityToAssign, PlanKind.Backup));
             }
         }
     }

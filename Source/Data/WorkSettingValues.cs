@@ -9,11 +9,11 @@ namespace Automated_Work_Assignment
     public class WorkSettingValues : IExposable
     {
         /// <summary>
-        /// Highest priority number RimWorld accepts (1 = most urgent, 4 = least).
-        /// Kept as a single constant so band-scaling / future "More Work Priorities"
-        /// support only needs to change one place instead of scattered literals.
+        /// Highest priority number the game accepts right now (1 = most urgent, MaxPriority = least):
+        /// 4 in the base game, up to 9 with [LFS] UI Rethemed - Work. Saved settings are rescaled when
+        /// it changes (see <see cref="AutomatedWork_SaveData.SyncPriorityScale"/>).
         /// </summary>
-        public const int MaxPriority = 4;
+        public static int MaxPriority => LfsWork.MaxPriority;
 
         public int count = 3;
         public int priority = 3;
@@ -32,7 +32,7 @@ namespace Automated_Work_Assignment
         /// <summary>
         /// Priority assigned to colonists NOT selected for the primary assignment.
         /// 0 = Disable work (default behavior).
-        /// 1-4 = Set backup priority.
+        /// 1-MaxPriority = Set backup priority.
         /// Useful for tasks like Hauling/Cleaning where everyone should help if idle.
         /// </summary>
         public int fallbackPriority = 0;
@@ -74,25 +74,28 @@ namespace Automated_Work_Assignment
             Scribe_Values.Look(ref usePercentage, "usePercentage", false);
             Scribe_Values.Look(ref passionWeight, "passionWeight", 1f);
             Scribe_Values.Look(ref fallbackPriority, "fallbackPriority", 0);
-            Scribe_Values.Look(ref backupBandBottom, "backupBandBottom", MaxPriority);
-            Scribe_Values.Look(ref primaryBandBottom, "primaryBandBottom", MaxPriority);
+            // Always written: their natural value depends on the scale. Saves from before scale support
+            // left them out when they were 4, the base game's lowest priority.
+            Scribe_Values.Look(ref backupBandBottom, "backupBandBottom", LfsWork.VanillaMax, forceSave: true);
+            Scribe_Values.Look(ref primaryBandBottom, "primaryBandBottom", LfsWork.VanillaMax, forceSave: true);
 
-            // Post-Load Validation
+            // Post-Load Validation. Only against the highest priority any mod allows: the saved values
+            // may be on another scale than the current one, and SyncPriorityScale rescales them.
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
                 // Selected pawns always get a real priority; Count 0 is how a job is turned off.
                 if (priority < 1) priority = 1;
-                if (priority > MaxPriority) priority = MaxPriority;
+                if (priority > LfsWork.AbsoluteMax) priority = LfsWork.AbsoluteMax;
                 if (count < 0) count = 0;
                 if (percentage < 0f) percentage = 0f;
                 if (percentage > 1f) percentage = 1f;
                 if (passionWeight < 0f) passionWeight = 0f;
                 if (passionWeight > 3f) passionWeight = 3f;
                 if (fallbackPriority < 0) fallbackPriority = 0;
-                if (fallbackPriority > MaxPriority) fallbackPriority = MaxPriority;
+                if (fallbackPriority > LfsWork.AbsoluteMax) fallbackPriority = LfsWork.AbsoluteMax;
                 if (backupBandBottom < 0) backupBandBottom = 0;
-                if (backupBandBottom > MaxPriority) backupBandBottom = MaxPriority;
-                if (primaryBandBottom > MaxPriority) primaryBandBottom = MaxPriority;
+                if (backupBandBottom > LfsWork.AbsoluteMax) backupBandBottom = LfsWork.AbsoluteMax;
+                if (primaryBandBottom > LfsWork.AbsoluteMax) primaryBandBottom = LfsWork.AbsoluteMax;
                 // A band bottom is never more urgent than its top.
                 if (backupBandBottom < fallbackPriority) backupBandBottom = fallbackPriority;
                 if (primaryBandBottom < priority) primaryBandBottom = priority;

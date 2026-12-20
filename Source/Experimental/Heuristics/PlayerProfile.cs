@@ -27,9 +27,15 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
         /// <summary>Game tick of the change; older lessons count less.</summary>
         public int tick;
 
+        /// <summary>
+        /// Priority range active when this event was recorded (4 in vanilla, up to 9 with [LFS] UI Rethemed - Work),
+        /// so urgency stays accurate even if the player later changes the priority scale.
+        /// </summary>
+        public int priorityScale = LfsWork.VanillaMax;
+
         public LearningEvent() { }
 
-        public LearningEvent(ContextSnapshot context, string workTypeDefName, int previousPriority, int newPriority, string pawnID, int tick)
+        public LearningEvent(ContextSnapshot context, string workTypeDefName, int previousPriority, int newPriority, string pawnID, int tick, int priorityScale = LfsWork.VanillaMax)
         {
             this.context = context;
             this.workTypeDefName = workTypeDefName;
@@ -37,6 +43,7 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
             this.newPriority = newPriority;
             this.pawnID = pawnID;
             this.tick = tick;
+            this.priorityScale = priorityScale;
         }
 
         public void ExposeData()
@@ -47,6 +54,7 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
             Scribe_Values.Look(ref previousPriority, "previousPriority", -1);
             Scribe_Values.Look(ref pawnID, "pawnID");
             Scribe_Values.Look(ref tick, "tick", 0);
+            Scribe_Values.Look(ref priorityScale, "priorityScale", LfsWork.VanillaMax);
         }
     }
 
@@ -78,6 +86,13 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
             {
                 learningEvents.RemoveAt(0);
             }
+        }
+
+        /// <summary>Removes all learned events for a single work type and returns how many were removed.</summary>
+        public int RemoveEventsForWorkType(string workTypeDefName)
+        {
+            if (string.IsNullOrEmpty(workTypeDefName) || learningEvents == null) return 0;
+            return learningEvents.RemoveAll(e => e != null && e.workTypeDefName == workTypeDefName);
         }
 
         public void ExposeData()

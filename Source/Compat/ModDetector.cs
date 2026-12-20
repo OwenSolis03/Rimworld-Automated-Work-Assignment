@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace Automated_Work_Assignment
@@ -29,6 +31,18 @@ namespace Automated_Work_Assignment
         /// </summary>
         public static bool AlphaSkillsIsActive { get; private set; }
 
+        /// <summary>
+        /// Gets a boolean value indicating whether '[LFS] UI Rethemed - Core' is currently loaded
+        /// and active. When it is, <see cref="Skin"/> draws AWA's UI with its style. Determined at startup.
+        /// </summary>
+        public static bool RethemedCoreIsActive { get; private set; }
+
+        /// <summary>
+        /// Gets a boolean value indicating whether '[LFS] UI Rethemed - Work' is currently loaded and active.
+        /// It replaces the Work tab, so the mod's buttons move into its title bar. Determined at startup.
+        /// </summary>
+        public static bool RethemedWorkIsActive { get; private set; }
+
         // --- VSE Reflection Info (Internal access - used by other parts of this mod) ---
         
         /// <summary>
@@ -55,6 +69,9 @@ namespace Automated_Work_Assignment
         /// </summary>
         internal static FieldInfo VSE_LearnRateFactorField { get; private set; } = null;
 
+        private static MethodInfo vseIconGetter = null;
+        private static readonly Dictionary<Passion, Texture2D> vsePassionIconCache = new Dictionary<Passion, Texture2D>();
+
         /// <summary>
         /// A private flag ensuring the reflection process to find VSE members is only attempted once
         /// during the application's lifetime to avoid redundant lookups and potential errors.
@@ -79,10 +96,14 @@ namespace Automated_Work_Assignment
             // Use ModLister to check if mods with specific package IDs are active.
             VSEIsActive = ModLister.GetActiveModWithIdentifier("vanillaexpanded.skills", true) != null;
             AlphaSkillsIsActive = ModLister.GetActiveModWithIdentifier("sarg.alphaskills", true) != null;
+            RethemedCoreIsActive = ModLister.GetActiveModWithIdentifier("LazyFridayStudio.UIRethemed.Core", true) != null;
+            RethemedWorkIsActive = ModLister.GetActiveModWithIdentifier("LazyFridayStudio.UIRethemed.Work", true) != null;
 
             // Log the results to the game's console.
             Log.Message($"[AutoWork] Compatibility: Vanilla Skills Expanded {(VSEIsActive ? "DETECTED" : "NOT detected")}.");
             Log.Message($"[AutoWork] Compatibility: Alpha Skills {(AlphaSkillsIsActive ? "DETECTED" : "NOT detected")}.");
+            Log.Message($"[AutoWork] Compatibility: [LFS] UI Rethemed Core {(RethemedCoreIsActive ? "DETECTED" : "NOT detected")}.");
+            Log.Message($"[AutoWork] Compatibility: [LFS] UI Rethemed Work {(RethemedWorkIsActive ? "DETECTED" : "NOT detected")}.");
 
             // Note: Reflection initialization is deferred until actually needed via EnsureReflectionInitialized.
         }
@@ -120,6 +141,7 @@ namespace Automated_Work_Assignment
                 // Attempt to get the specific method and field using AccessTools.
                 VSE_PassionToDefMethod = AccessTools.Method(passionManagerType, "PassionToDef", new Type[] { typeof(Passion) });
                 VSE_LearnRateFactorField = AccessTools.Field(passionDefType, "learnRateFactor");
+                vseIconGetter = AccessTools.PropertyGetter(passionDefType, "Icon");
 
                 // Create fast delegate for the method if found
                 if (VSE_PassionToDefMethod != null)
@@ -179,6 +201,11 @@ namespace Automated_Work_Assignment
                     // Still mark as success if we have the raw MethodInfo/FieldInfo available as fallback
                     VSEReflectionSuccess = (VSE_PassionToDefMethod != null && VSE_LearnRateFactorField != null);
                 }
+
+                if (vseIconGetter == null)
+                {
+                    Log.Warning("[AutoWork Compat] VSE PassionDef.Icon getter not found; passion icons will fall back to vanilla.");
+                }
             }
             catch (Exception ex)
             {
@@ -187,5 +214,55 @@ namespace Automated_Work_Assignment
                 VSEReflectionSuccess = false; // Ensure failure state on exception.
             }
         }
+
+        /// <summary>
+        /// Returns the icon texture for <paramref name="passion"/>, using VSE's <c>PassionDef.Icon</c>
+        /// when Vanilla Skills Expanded is active (so custom passions like Apathy, Natural and Critical
+        /// render instead of disappearing, and Minor/Major match VSE's art). Results are cached per enum
+        /// value; falls back to vanilla icons if VSE is inactive or unavailable.
+        /// </summary>
+        internal static Texture2D GetPassionIcon(Passion passion)
+        {
+            if (passion == Passion.None) return null;
+
+            if (VSEIsActive)
+            {
+                EnsureReflectionInitialized();
+                if (vsePassionIconCache.TryGetValue(passion, out Texture2D cached))
+                {
+                    return cached;
+                }
+
+                Texture2D resolved = null;
+                if (vseIconGetter != null && (VSE_PassionToDefDelegate != null || VSE_PassionToDefMethod != null))
+                {
+                    try
+                    {
+                        object passionDefObj = VSE_PassionToDefDelegate != null
+                            ? VSE_PassionToDefDelegate(passion)
+                            : VSE_PassionToDefMethod.Invoke(null, new object[] { passion });
+                        if (passionDefObj != null)
+                        {
+                            resolved = vseIconGetter.Invoke(passionDefObj, null) as Texture2D;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.ErrorOnce($"[AutoWork Compat] Failed to read VSE icon for passion '{passion}': {ex.Message}",
+                            (int)passion ^ 202914);
+                    }
+                }
+
+                resolved ??= VanillaPassionIcon(passion);
+                vsePassionIconCache[passion] = resolved;
+                return resolved;
+            }
+
+            return VanillaPassionIcon(passion);
+        }
+
+        private static Texture2D VanillaPassionIcon(Passion passion) =>
+            passion == Passion.Major ? SkillUI.PassionMajorIcon
+                : passion == Passion.Minor ? SkillUI.PassionMinorIcon : null;
     }
 }

@@ -78,6 +78,45 @@ namespace Automated_Work_Assignment
                 }
                 // -------------------------------------------------------
 
+                // --- [LFS] UI Rethemed - Work ---
+                // It replaces the whole Work tab, so the buttons move into its title bar, and its own
+                // priority cells (not vanilla's DrawWorkBoxFor) are what the player clicks.
+                if (ModDetector.RethemedWorkIsActive)
+                {
+                    var lfsSummary = AccessTools.Method("UIRethemed.Work.WorkTab:Summary", new[] { typeof(Rect) });
+                    if (lfsSummary != null)
+                    {
+                        harmony.Patch(lfsSummary, prefix: new HarmonyMethod(typeof(HarmonyPatches), nameof(LfsWorkSummaryPrefix)));
+                        Log.Message("[AutoWork Compat] Work tab buttons moved into the [LFS] UI Rethemed Work tab's title bar.");
+                    }
+                    else
+                    {
+                        Log.Warning("[AutoWork Compat] UIRethemed.Work.WorkTab.Summary not found; the Work tab buttons may overlap the [LFS] UI Rethemed title bar.");
+                    }
+
+                    var lfsSetPriority = AccessTools.Method("UIRethemed.Work.Priorities:Set", new[] { typeof(Pawn), typeof(WorkTypeDef), typeof(int) });
+                    if (lfsSetPriority != null)
+                    {
+                        harmony.Patch(lfsSetPriority,
+                            prefix: new HarmonyMethod(typeof(HarmonyPatches), nameof(WorkBoxPrefix)),
+                            finalizer: new HarmonyMethod(typeof(HarmonyPatches), nameof(WorkBoxFinalizer)));
+                    }
+                    else
+                    {
+                        Log.Warning("[AutoWork Compat] UIRethemed.Work.Priorities.Set not found; heuristics won't learn from changes made in the [LFS] UI Rethemed Work tab.");
+                    }
+                }
+                // -------------------------------------------------------
+
+                // --- Patch for Optimized mode unfinished-work handoff ---
+                var originalUnfinishedDestroy = AccessTools.Method(typeof(UnfinishedThing), nameof(UnfinishedThing.Destroy), new[] { typeof(DestroyMode) });
+                if (originalUnfinishedDestroy != null)
+                {
+                    harmony.Patch(originalUnfinishedDestroy,
+                        postfix: new HarmonyMethod(typeof(HarmonyPatches), nameof(UnfinishedDestroyPostfix)));
+                }
+                // -------------------------------------------------------
+
                 Log.Message("[AutoWork] Harmony patches applied.");
             }
             catch (Exception ex)
@@ -92,10 +131,18 @@ namespace Automated_Work_Assignment
         /// it to draw additional UI elements on top of the standard Work tab.
         /// It adds the mod's control buttons (Toggle Mod, Refresh, Settings) to the top-right
         /// corner of the Work tab, interacting with the current game's <see cref="AutomatedWork_SaveData"/>.
+        /// When [LFS] UI Rethemed - Work drew its own Work tab, the buttons already sit in its title bar
+        /// (see <see cref="LfsWorkSummaryPrefix"/>) and nothing is drawn here.
         /// </summary>
         /// <param name="rect">The <see cref="Rect"/> provided by the game, defining the available drawing area for the Work tab window content.</param>
         public static void WorkTabPostfix(Rect rect)
         {
+            if (drawnInLfsTitleBar)
+            {
+                drawnInLfsTitleBar = false;
+                return;
+            }
+
             try
             {
                 // Retrieve the mod's data specific to the current save game.
@@ -113,87 +160,113 @@ namespace Automated_Work_Assignment
                 const float padding = 5f;       // Spacing between buttons.
                 const float topMargin = 5f;     // Distance from the top edge of the window content area.
 
-                // --- Toggle Mod Button ---
-                // Calculate position based on the window width and button dimensions.
-                Rect toggleButtonRect = new Rect(
-                    rect.width - buttonWidth - padding, // X: Position from the right edge
-                    topMargin,                          // Y: Position from the top edge
-                    buttonWidth,                        // Width
-                    buttonHeight                        // Height
-                );
-                // Dynamically set the button label based on the mod's enabled state in the save data.
-                string toggleLabel = saveData.modEnabled ? "AWA_ModOn".Translate() : "AWA_ModOff".Translate();
-                Color originalColor = GUI.color; // Store the original GUI color.
-                // Change button color based on state (Green for ON, Red for OFF).
-                GUI.color = saveData.modEnabled ? Color.green : Color.red;
-
-                // Draw the button and check if it was clicked.
-                if (Widgets.ButtonText(toggleButtonRect, toggleLabel))
-                {
-                    // Toggle the mod's enabled state in the save data.
-                    saveData.modEnabled = !saveData.modEnabled;
-                    if (!saveData.modEnabled)
-                    {
-                        Log.Message("[AutoWork] Mod Disabled via UI button (Per-Save). Assignment logic paused.");
-                    }
-                    else
-                    {
-                        Log.Message("[AutoWork] Mod Enabled via UI button (Per-Save). Triggering refresh...");
-                        // Immediately refresh assignments when re-enabled.
-                        WorkAssigner.RefreshAssignments();
-                    }
-                }
-                GUI.color = originalColor; // Restore the original GUI color.
-
-                // --- Refresh Button ---
-                // Position it to the left of the toggle button.
-                Rect refreshButtonRect = new Rect(
-                    toggleButtonRect.x - buttonWidth - padding, // X: Offset from the toggle button
-                    topMargin,                                  // Y: Same top margin
-                    buttonWidth,                                // Width
-                    buttonHeight                                // Height
-                );
-                // Draw the refresh button. It only works while the mod is ON: OFF means the mod
-                // leaves every priority alone, so the button is greyed out instead.
-                bool canRefresh = saveData.modEnabled;
-                if (Widgets.ButtonText(refreshButtonRect, "AWA_RefreshButton".Translate(), active: canRefresh) && canRefresh)
-                {
-                    Log.Message("[AutoWork] Manual refresh triggered via UI button.");
-                    WorkAssigner.RefreshAssignments(); // Trigger the assignment logic.
-                }
-                if (!canRefresh)
-                {
-                    TooltipHandler.TipRegion(refreshButtonRect, "AWA_RefreshDisabledTooltip".Translate());
-                }
-                
-                // --- Settings Button ---
-                // Position it to the left of the refresh button.
-                Rect settingsButtonRect = new Rect(
-                    refreshButtonRect.x - buttonWidth - padding, // X: Offset from the refresh button
-                    topMargin,                                   // Y: Same top margin
-                    buttonWidth,                                 // Width
-                    buttonHeight                                 // Height
-                );
-                // Draw the settings button.
-                if (Widgets.ButtonText(settingsButtonRect, "AWA_SettingsButton".Translate()))
-                {
-                    // Find the instance of this mod to access its settings dialog.
-                    Mod modInstance = LoadedModManager.GetMod<AutomatedWorkAssignmentMod>();
-                    if (modInstance != null)
-                    {
-                        // Open the standard mod settings dialog provided by RimWorld.
-                        Find.WindowStack.Add(new Dialog_ModSettings(modInstance));
-                    }
-                    else
-                    {
-                        Log.Error("[AutoWork] Could not find AutomatedWorkAssignmentMod instance to open settings.");
-                    }
-                }
+                // Right to left from the window's right edge: Toggle, Refresh, Settings.
+                Rect toggleButtonRect = new Rect(rect.width - buttonWidth - padding, topMargin, buttonWidth, buttonHeight);
+                Rect refreshButtonRect = new Rect(toggleButtonRect.x - buttonWidth - padding, topMargin, buttonWidth, buttonHeight);
+                Rect settingsButtonRect = new Rect(refreshButtonRect.x - buttonWidth - padding, topMargin, buttonWidth, buttonHeight);
+                DrawWorkTabButtons(saveData, toggleButtonRect, refreshButtonRect, settingsButtonRect);
             }
             catch (Exception ex)
             {
                 // Log any unexpected errors during the UI drawing process.
                 Log.Error($"[AutoWork] Exception in WorkTabPostfix UI drawing: {ex}");
+            }
+        }
+
+        /// <summary>
+        /// True from the moment AWA's buttons are drawn inside the LFS Work tab's title bar until
+        /// <see cref="WorkTabPostfix"/> of the same GUI event, so they are not drawn a second time.
+        /// </summary>
+        private static bool drawnInLfsTitleBar = false;
+
+        /// <summary>
+        /// Prefix for UIRethemed.Work.WorkTab.Summary, which draws the stats of the themed Work tab
+        /// right-aligned in the free part of its title bar. AWA's buttons take the left end of that
+        /// space, right after the tab's title, and the stats get what is left.
+        /// </summary>
+        public static void LfsWorkSummaryPrefix(ref Rect room)
+        {
+            try
+            {
+                var saveData = AutomatedWorkAssignmentMod.CurrentData;
+                if (saveData == null || room.width <= 0f) return;
+
+                const float gap = 4f;
+                float toggleWidth = Mathf.Max(
+                    Skin.ButtonWidth("AWA_ModOn".Translate()), Skin.ButtonWidth("AWA_ModOff".Translate()));
+                float refreshWidth = Skin.ButtonWidth("AWA_RefreshButton".Translate());
+                float settingsWidth = Skin.ButtonWidth("AWA_SettingsButton".Translate());
+
+                // On a narrow window the buttons shrink (labels get cut) rather than cover the stats
+                float needed = toggleWidth + refreshWidth + settingsWidth + gap * 2f;
+                float scale = needed > room.width ? room.width / needed : 1f;
+
+                Rect toggleRect = new Rect(room.x, room.y, Mathf.Floor(toggleWidth * scale), room.height);
+                Rect refreshRect = new Rect(toggleRect.xMax + gap, room.y, Mathf.Floor(refreshWidth * scale), room.height);
+                Rect settingsRect = new Rect(refreshRect.xMax + gap, room.y, Mathf.Floor(settingsWidth * scale), room.height);
+                drawnInLfsTitleBar = true;
+                DrawWorkTabButtons(saveData, toggleRect, refreshRect, settingsRect);
+
+                room.xMin = Mathf.Min(room.xMax, settingsRect.xMax + 8f);
+            }
+            catch (Exception ex)
+            {
+                // Never let an error escape into UI Rethemed's drawing: it would turn its Work tab off
+                Log.ErrorOnce($"[AutoWork Compat] Exception drawing the buttons in the [LFS] UI Rethemed Work tab: {ex}", 47120932);
+            }
+        }
+
+        /// <summary>
+        /// Draws the mod's Work tab buttons (Toggle Mod, Refresh, Settings) in the given rects and handles their clicks.
+        /// </summary>
+        private static void DrawWorkTabButtons(AutomatedWork_SaveData saveData, Rect toggleButtonRect, Rect refreshButtonRect, Rect settingsButtonRect)
+        {
+            // --- Toggle Mod Button ---
+            // Dynamically set the button label based on the mod's enabled state in the save data.
+            string toggleLabel = saveData.modEnabled ? "AWA_ModOn".Translate() : "AWA_ModOff".Translate();
+
+            // Draw the button (Green for ON, Red for OFF) and check if it was clicked.
+            if (Skin.StateButton(toggleButtonRect, toggleLabel, saveData.modEnabled))
+            {
+                // Toggle the mod's enabled state in the save data.
+                saveData.modEnabled = !saveData.modEnabled;
+                if (!saveData.modEnabled)
+                {
+                    Log.Message("[AutoWork] Mod Disabled via UI button (Per-Save). Assignment logic paused.");
+                }
+                else
+                {
+                    Log.Message("[AutoWork] Mod Enabled via UI button (Per-Save). Triggering refresh...");
+                    // Immediately refresh assignments when re-enabled.
+                    WorkAssigner.RefreshAssignments();
+                }
+            }
+
+            // --- Refresh Button ---
+            // It only works while the mod is ON: OFF means the mod leaves every priority alone,
+            // so the button is greyed out instead.
+            bool canRefresh = saveData.modEnabled;
+            string refreshTooltip = canRefresh ? null : "AWA_RefreshDisabledTooltip".Translate().ToString();
+            if (Skin.Button(refreshButtonRect, "AWA_RefreshButton".Translate(), refreshTooltip, active: canRefresh))
+            {
+                Log.Message("[AutoWork] Manual refresh triggered via UI button.");
+                WorkAssigner.RefreshAssignments(); // Trigger the assignment logic.
+            }
+
+            // --- Settings Button ---
+            if (Skin.Button(settingsButtonRect, "AWA_SettingsButton".Translate()))
+            {
+                // Find the instance of this mod to access its settings dialog.
+                Mod modInstance = LoadedModManager.GetMod<AutomatedWorkAssignmentMod>();
+                if (modInstance != null)
+                {
+                    // Open the standard mod settings dialog provided by RimWorld.
+                    Find.WindowStack.Add(new Dialog_ModSettings(modInstance));
+                }
+                else
+                {
+                    Log.Error("[AutoWork] Could not find AutomatedWorkAssignmentMod instance to open settings.");
+                }
             }
         }
 
@@ -271,6 +344,17 @@ namespace Automated_Work_Assignment
             catch (Exception ex)
             {
                 Log.Error($"[AutoWork] Exception in SetPriorityPostfix heuristics: {ex}");
+            }
+        }
+        public static void UnfinishedDestroyPostfix(UnfinishedThing __instance)
+        {
+            try
+            {
+                UnfinishedWorkGuard.NotifyUnfinishedDestroyed(__instance);
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce($"[AutoWork] Exception in UnfinishedDestroyPostfix: {ex}", 47120936);
             }
         }
     }

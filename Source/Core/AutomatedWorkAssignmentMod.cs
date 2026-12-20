@@ -18,10 +18,18 @@ namespace Automated_Work_Assignment
         internal static AutomatedWork_SaveData CurrentData => Current.Game?.GetComponent<AutomatedWork_SaveData>();
 
         /// <summary>
+        /// Settings shared by every save (UI preferences only).
+        /// </summary>
+        internal static AutomatedWork_GlobalSettings Settings { get; private set; }
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="AutomatedWorkAssignmentMod"/> class.
         /// </summary>
         /// <param name="content">The content pack associated with this mod.</param>
-        public AutomatedWorkAssignmentMod(ModContentPack content) : base(content) { }
+        public AutomatedWorkAssignmentMod(ModContentPack content) : base(content)
+        {
+            Settings = GetSettings<AutomatedWork_GlobalSettings>();
+        }
 
         /// <summary>
         /// Gets the name of the settings category to be displayed in the mod settings menu.

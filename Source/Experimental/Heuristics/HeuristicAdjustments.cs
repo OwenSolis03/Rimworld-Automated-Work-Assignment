@@ -46,7 +46,11 @@ namespace Automated_Work_Assignment.Experimental.Heuristics
         public static int ApplyShift(int priority, int shift)
         {
             if (priority <= 0 || shift == 0) return priority;
-            return Mathf.Clamp(priority - shift, 1, WorkSettingValues.MaxPriority);
+            // A level is one step of the base game's 1-4; on a wider range ([LFS] UI Rethemed - Work)
+            // the same nudge moves proportionally further, e.g. about 3 steps out of 9.
+            int max = WorkSettingValues.MaxPriority;
+            int steps = Mathf.RoundToInt(shift * (max - 1) / (float)(LfsWork.VanillaMax - 1));
+            return Mathf.Clamp(priority - steps, 1, max);
         }
     }
 

@@ -20,10 +20,11 @@ Assignments refresh automatically once per day, or instantly with the Refresh bu
 
 === Features ===
 
-Three assignment modes:
+Four assignment modes:
 - Simple Mode: count/percentage, priority, passion weight and backup priority per job.
 - Expert Mode: skill-range rules per job (e.g. "skill 0-5 = P4, skill 12-20 = P1"), with optional "passion first" sorting to train passionate colonists.
 - Hybrid Mode: Expert rules apply where they match; Simple Mode settings cover everything else.
+- Optimized Mode: automatically calculates counts and priorities across the colony using real pawn stats (skills, passions, bionics, apparel, tools, traits, genes), live map demand, comparative advantage, risk gating, reactive refreshes, and unfinished/active work protection.
 
 Smart priorities:
 - Emergency priorities: optionally force Doctor and Firefighter to priority 1 for assigned colonists.
@@ -39,18 +40,20 @@ Control and exclusions:
 
 Convenient UI:
 - Buttons on the Work tab: turn the mod ON/OFF, Refresh Now, and open the settings.
-- Standalone settings window: draggable, resizable, with collapsible sections and explanations for every option.
+- One settings window: a compact table with one row per job, a warning for jobs nobody will cover, a preview of who will do each job after the next refresh, skill rules and exclusions per job, and colony-wide rules with an explanation for every option.
 - Settings are saved per save game.
 
 Experimental (prototype, off by default): a module that learns from the priorities you change by hand in the Work tab.
 - Keeps your manual changes for a few days instead of overwriting them on the next refresh.
-- Learns which jobs you make more or less urgent in similar situations (food, medicine, temperature, season, materials) and moves them one priority level when that situation comes back.
+- Learns which jobs you make more or less urgent in similar situations (food, medicine, injuries, temperature, season, materials) and moves them one priority level when that situation comes back.
 Everything it learns stays in your save; nothing is uploaded anywhere.
 
 === Compatibility ===
 
 - Works with work types added by other mods; they show up in the settings automatically.
 - Supports Vanilla Skills Expanded passions.
+- Supports [LFS] UI Rethemed: with its Core active (1.6 and 1.7), the mod's windows and Work tab buttons use its style. It can be turned off in the settings.
+- Supports [LFS] UI Rethemed - Work: the buttons sit in its title bar, the priority sliders and Expert rules use its full range (up to 1-9; saved settings are rescaled if the range changes), colonists with an LFS work template are left alone (optional), and the experimental module learns from changes made in its table.
 - RimWorld 1.5, 1.6 and 1.7.
 - Requires Harmony.
 
@@ -95,4 +98,8 @@ Please report any bugs you find.
             <downloadUrl>https://github.com/pardeike/Harmony/releases/latest</downloadUrl>
         </li>
     </modDependencies>
+    <loadAfter>
+        <li>brrainz.harmony</li>
+        <li>LazyFridayStudio.UIRethemed.Core</li>
+    </loadAfter>
 </ModMetaData>

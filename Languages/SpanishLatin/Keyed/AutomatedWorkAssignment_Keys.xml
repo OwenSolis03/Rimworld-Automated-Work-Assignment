@@ -10,6 +10,14 @@
   <AWA_RoundUpPercentageTooltip>Cuando un porcentaje no da un número exacto, redondea la cantidad de peones HACIA ARRIBA al siguiente colono entero en lugar de al más cercano.\nEjemplo: 25% de 5 colonos da 2 en vez de 1.</AWA_RoundUpPercentageTooltip>
   <AWA_ExcludeChildrenLabel>Excluir a los niños de la automatización</AWA_ExcludeChildrenLabel>
   <AWA_ExcludeChildrenTooltip>Si se activa, los colonos que aún no son adultos son ignorados por el sistema de asignación automática. Sus prioridades de trabajo no se modifican.</AWA_ExcludeChildrenTooltip>
+  <AWA_UseRethemedStyle>Usar el estilo de [LFS] UI Rethemed (todas las partidas)</AWA_UseRethemedStyle>
+  <AWA_UseRethemedStyle_Tooltip>Dibuja las ventanas de este mod y los botones de la pestaña Trabajo con el aspecto de [LFS] UI Rethemed. Este ajuste es común a todas las partidas. Desactívalo para mantener el aspecto vanilla.</AWA_UseRethemedStyle_Tooltip>
+  <AWA_RespectLfsTemplates>No tocar a los colonos con plantilla de trabajo de LFS</AWA_RespectLfsTemplates>
+  <AWA_RespectLfsTemplates_Tooltip>Los colonos con una plantilla de trabajo asignada en [LFS] UI Rethemed - Work mantienen las prioridades de su plantilla; este mod los salta, como a un colono excluido. Quítales la plantilla en la pestaña Trabajo para que este mod vuelva a gestionarlos.</AWA_RespectLfsTemplates_Tooltip>
+  <AWA_LfsPriorityScaleNote>[LFS] UI Rethemed - Work usa prioridades del 1 al {0}, así que las barras de prioridad de aquí también llegan hasta {0} (P{0} = última).</AWA_LfsPriorityScaleNote>
+  <AWA_LfsTemplatePawnsSkipped>{0} colonos siguen una plantilla de trabajo de LFS y no se tocan.</AWA_LfsTemplatePawnsSkipped>
+  <AWA_NoEligibleColonists>No hay colonos que asignar</AWA_NoEligibleColonists>
+  <AWA_NoEligibleColonists_Tooltip>Todos los colonos de este mapa están excluidos: por la lista de exclusión, por ser niños, por seguir una plantilla de trabajo de LFS, o por estar caídos, en un estado mental o fuera del mapa. Revisa las opciones de arriba.</AWA_NoEligibleColonists_Tooltip>
   <AWA_ManageExclusionsButton>Gestionar Peones Excluidos</AWA_ManageExclusionsButton>
   <AWA_DesiredPawnsLabel>Configurar Cantidad (0=desactivado) y Prioridad (1=Máxima, 4=Mínima) por Trabajo:</AWA_DesiredPawnsLabel>
   <AWA_CountLabel>Cantidad:</AWA_CountLabel>
@@ -45,6 +53,10 @@
   <AWA_AssignmentMode_Expert_Tooltip>Usa SOLO reglas basadas en habilidades del Modo Experto. Se ignoran las barras simples (excepto Cantidad/Porcentaje).</AWA_AssignmentMode_Expert_Tooltip>
   <AWA_AssignmentMode_Hybrid>Modo Híbrido</AWA_AssignmentMode_Hybrid>
   <AWA_AssignmentMode_Hybrid_Tooltip>Las reglas expertas anulan cuando coinciden. El Modo Simple se usa si no hay coincidencia de habilidad.</AWA_AssignmentMode_Hybrid_Tooltip>
+  <AWA_AssignmentMode_Optimized>Modo Optimizado</AWA_AssignmentMode_Optimized>
+  <AWA_AssignmentMode_Optimized_Tooltip>Calcula automáticamente cantidades y prioridades en toda la colonia usando estadísticas reales de cada colono (habilidades, pasiones, biónicos, ropa, herramientas, rasgos, genes), demanda actual del mapa, ventaja comparativa y protección de piezas sin terminar.</AWA_AssignmentMode_Optimized_Tooltip>
+  <AWA_Auto>Auto</AWA_Auto>
+  <AWA_Optimized_AutoManaged_Tooltip>Gestionado automáticamente por el Modo Optimizado según la demanda del mapa y las estadísticas reales de tus colonos.</AWA_Optimized_AutoManaged_Tooltip>
 
   <!-- Advanced Settings -->
   <AWA_ForceEmergencyPriorities>Forzar Prioridades de Emergencia (Médico/Bombero = P1)</AWA_ForceEmergencyPriorities>
@@ -60,7 +72,7 @@
   <AWA_PassionWeight_Tooltip>Cuánto afecta la pasión a la prioridad de asignación.\n0x = Ignorar pasión totalmente\n1x = Equilibrio por defecto\n3x = Preferir fuertemente peones apasionados</AWA_PassionWeight_Tooltip>
   <AWA_BackupPriorityLabel>Prioridad de respaldo: {0}</AWA_BackupPriorityLabel>
   <AWA_Off>OFF</AWA_Off>
-  <AWA_BackupPriority_Tooltip>Prioridad para colonos NO seleccionados en el grupo principal.\n0 = Trabajo deshabilitado\n1-4 = Prioridad de respaldo (útil para Limpieza/Transporte)</AWA_BackupPriority_Tooltip>
+  <AWA_BackupPriority_Tooltip>Prioridad para colonos NO seleccionados en el grupo principal.\n0 = Trabajo deshabilitado\n1-{0} = Prioridad de respaldo (útil para Limpieza/Transporte)</AWA_BackupPriority_Tooltip>
   <AWA_BackupBandTopLabel>Respaldo máx.: {0}</AWA_BackupBandTopLabel>
   <AWA_BackupBandBottomLabel>Respaldo mín.: {0}</AWA_BackupBandBottomLabel>
   <AWA_BackupBand_Tooltip>Banda de prioridad de respaldo para colonos NO seleccionados en el grupo principal.\nMáx. = mejores colonos de respaldo; mín. = los menos urgentes.\nLos colonos no seleccionados se reparten por este rango según su habilidad, en vez de compartir todos el mismo número.\nPon el máx. en OFF para desactivar el trabajo de respaldo por completo.</AWA_BackupBand_Tooltip>
@@ -68,7 +80,7 @@
   <AWA_PrimaryBandBottomLabel>Principal mín.: {0}</AWA_PrimaryBandBottomLabel>
   <AWA_PrimaryBand_Tooltip>Banda de prioridad para los colonos SELECCIONADOS.\nMáx. (el deslizador de Prioridad) = mejores colonos; mín. = los menos urgentes del grupo seleccionado.\nLos colonos seleccionados se reparten por este rango según su habilidad.\nCon "Líder + reparto" activado, el mejor colono se queda en el máx. y el resto llena la banda por debajo.</AWA_PrimaryBand_Tooltip>
   <AWA_CombinedRow_Tooltip>Muestra estos tipos de trabajo en una sola fila. Editar la fila aplica el mismo valor a cada uno. La asignación se sigue calculando por tipo de trabajo individual.</AWA_CombinedRow_Tooltip>
-  <AWA_WorkTypeLegend>Cada fila controla un trabajo:\n• Cantidad/%: cuántos colonos asignar\n• Prioridad: qué tan urgente (P1 = primero, P4 = último)\n• Peso de pasión: cuánto aumenta la pasión la puntuación de un colono\n• Prioridad de respaldo: prioridad para los colonos NO seleccionados (OFF = no hacen este trabajo)</AWA_WorkTypeLegend>
+  <AWA_WorkTypeLegend>Cada fila controla un trabajo:\n• Cantidad/%: cuántos colonos asignar\n• Prioridad: qué tan urgente (P1 = primero, P{0} = último)\n• Peso de pasión: cuánto aumenta la pasión la puntuación de un colono\n• Prioridad de respaldo: prioridad para los colonos NO seleccionados (OFF = no hacen este trabajo)</AWA_WorkTypeLegend>
   <AWA_WorkTypeLegend_Bands>Escalado gradual activado: los sliders marcados "máx."/"mín." reparten a varios colonos por ese rango de prioridad en vez de darles a todos el mismo número.</AWA_WorkTypeLegend_Bands>
 
   <!-- Expert Mode Dialog -->
@@ -76,7 +88,7 @@
   <AWA_ExcludePawns_Tooltip>Selecciona peones específicos para excluirlos de este tipo de trabajo.</AWA_ExcludePawns_Tooltip>
   <AWA_AddRule_Tooltip>Añade una nueva regla de prioridad basada en habilidad para este trabajo.</AWA_AddRule_Tooltip>
   <AWA_NoSkillWarning>⚠ ADVERTENCIA: {0} no tiene habilidad asociada.\nEl Modo Experto usará Social como base.\nConsidera usar el Modo Simple para este trabajo.</AWA_NoSkillWarning>
-  <AWA_ExpertMode_Info>El Modo Experto usa los ajustes de Cantidad/Porcentaje de las barras principales.\nLas reglas definen qué prioridad (1-4) asignar según el nivel de habilidad.</AWA_ExpertMode_Info>
+  <AWA_ExpertMode_Info>El Modo Experto usa los ajustes de Cantidad/Porcentaje de las barras principales.\nLas reglas definen qué prioridad (1-{0}) asignar según el nivel de habilidad.</AWA_ExpertMode_Info>
   <AWA_WorkTypeSelect_Tooltip>Selecciona {0} para editar reglas.</AWA_WorkTypeSelect_Tooltip>
   <AWA_WorkTypeNoSkill_Tooltip>{0} no tiene habilidad asociada. El Modo Experto usará la habilidad Social como base.</AWA_WorkTypeNoSkill_Tooltip>
   <!-- Nuevas claves experimentales y de interfaz -->
@@ -115,7 +127,7 @@
   <AWA_PrimaryLeadSpread>Líder + reparto (mantiene al mejor colono en la prioridad máxima)</AWA_PrimaryLeadSpread>
   <AWA_PrimaryLeadSpread_Tooltip>El mejor colono se queda en la prioridad máxima; el resto del grupo seleccionado se reparte por la banda inferior. Útil para un médico o cocinero principal con ayudantes.</AWA_PrimaryLeadSpread_Tooltip>
   <AWA_SliderUrgent>P1 (urgente)</AWA_SliderUrgent>
-  <AWA_SliderLast>P4 (última)</AWA_SliderLast>
+  <AWA_SliderLast>P{0} (última)</AWA_SliderLast>
   <AWA_ExpertMode_NoWorkTypes>No se encontraron tipos de trabajo relevantes.</AWA_ExpertMode_NoWorkTypes>
   <AWA_Error_RuleManagerLost>Error: se perdió la referencia al gestor de reglas.</AWA_Error_RuleManagerLost>
   <AWA_ExpertMode_MinSkill>Habilidad mín.: {0}</AWA_ExpertMode_MinSkill>
@@ -129,7 +141,7 @@
   <AWA_Heuristics_RememberManual_Tooltip>Cuando cambias a mano la prioridad de un colono, el mod la mantiene en cada recarga en lugar de sobrescribirla, durante los días indicados abajo. Si vuelves a hacer el mismo cambio más adelante, se mantiene más tiempo.\nUn colono que pones en un trabajo cuenta para el número de colonos de ese trabajo.</AWA_Heuristics_RememberManual_Tooltip>
   <AWA_Heuristics_MemoryDays>Mantener cada cambio manual durante {0} días</AWA_Heuristics_MemoryDays>
   <AWA_Heuristics_AdaptContext>Adaptarse a la situación de la colonia</AWA_Heuristics_AdaptContext>
-  <AWA_Heuristics_AdaptContext_Tooltip>Aprende qué trabajos haces más o menos urgentes en situaciones parecidas (comida, medicina, temperatura, estación, madera, acero, componentes). Cuando has hecho lo mismo varias veces, ese trabajo sube o baja un nivel de prioridad cada vez que vuelve una situación parecida.</AWA_Heuristics_AdaptContext_Tooltip>
+  <AWA_Heuristics_AdaptContext_Tooltip>Aprende qué trabajos haces más o menos urgentes en situaciones parecidas (comida, medicina, heridos, temperatura, estación, madera, acero, componentes). Cuando has hecho lo mismo varias veces, ese trabajo sube o baja un nivel de prioridad cada vez que vuelve una situación parecida.</AWA_Heuristics_AdaptContext_Tooltip>
   <AWA_Heuristics_AutoRefresh>Recargar cuando cambie la situación</AWA_Heuristics_AutoRefresh>
   <AWA_Heuristics_AutoRefresh_Tooltip>Revisa la situación de la colonia con regularidad y recarga en cuanto un ajuste aprendido empieza o deja de aplicarse, sin esperar al día siguiente. Requiere que el mod esté en ON.</AWA_Heuristics_AutoRefresh_Tooltip>
   <AWA_Heuristics_LearnedHeader>Lo aprendido hasta ahora:</AWA_Heuristics_LearnedHeader>
@@ -143,8 +155,66 @@
   <AWA_Heuristics_ShiftDown>{0}: un nivel menos urgente</AWA_Heuristics_ShiftDown>
   <AWA_Heuristics_NoAdjustments>Ninguno todavía. Cambia el mismo trabajo varias veces en una situación parecida para enseñarle un patrón al mod.</AWA_Heuristics_NoAdjustments>
   <AWA_Heuristics_Learning>Patrones que aún se están aprendiendo: {0}</AWA_Heuristics_Learning>
+  <AWA_Heuristics_LearningLine>{0}: aprendiendo ({1} / {2})</AWA_Heuristics_LearningLine>
+  <AWA_Heuristics_ForgetChoice_Tooltip>Olvidar este cambio manual para que la próxima recarga asigne este trabajo con normalidad.</AWA_Heuristics_ForgetChoice_Tooltip>
+  <AWA_Heuristics_ForgetPattern_Tooltip>Olvidar el patrón de contexto aprendido para {0} en este bioma.</AWA_Heuristics_ForgetPattern_Tooltip>
   <AWA_Heuristics_ClearButton>Olvidar todo lo aprendido</AWA_Heuristics_ClearButton>
   <AWA_Heuristics_ClearConfirm>¿Borrar todo lo que el módulo experimental aprendió en esta partida? No se puede deshacer.</AWA_Heuristics_ClearConfirm>
   <AWA_Heuristics_AutoRefreshMessage>AutoWork: la situación de la colonia cambió y se recargaron las prioridades con lo aprendido.</AWA_Heuristics_AutoRefreshMessage>
+
+  <!-- Settings window -->
+  <AWA_Nav_Jobs>Trabajos</AWA_Nav_Jobs>
+  <AWA_Nav_Rules>Reglas de la colonia</AWA_Nav_Rules>
+  <AWA_Nav_Excluded>Colonos excluidos ({0})</AWA_Nav_Excluded>
+  <AWA_Nav_Experimental>Experimental</AWA_Nav_Experimental>
+  <AWA_HowItDecides>Cómo decide</AWA_HowItDecides>
+  <AWA_LfsRangeNote>Prioridades del 1 al {0} ([LFS] UI Rethemed - Work).</AWA_LfsRangeNote>
+  <AWA_SearchJobs>Buscar trabajo</AWA_SearchJobs>
+  <AWA_Pill_Covered>{0} cubiertos</AWA_Pill_Covered>
+  <AWA_Pill_Uncovered>{0} sin cubrir</AWA_Pill_Uncovered>
+  <AWA_Pill_Colonists>{0} colonos</AWA_Pill_Colonists>
+  <AWA_Col_Job>Trabajo</AWA_Col_Job>
+  <AWA_Col_Assigned>Asignados</AWA_Col_Assigned>
+  <AWA_Col_Assigned_Tooltip>Cuántos colonos pondrá el próximo refresco en este trabajo, de los que pediste en Cuántos. Rojo: nadie lo hará.</AWA_Col_Assigned_Tooltip>
+  <AWA_Col_HowMany>Cuántos</AWA_Col_HowMany>
+  <AWA_Col_Priority>Prioridad</AWA_Col_Priority>
+  <AWA_Col_Backup>Respaldo</AWA_Col_Backup>
+  <AWA_Col_Passion>Pasión</AWA_Col_Passion>
+  <AWA_PriorityStepper_Tooltip>Prioridad de los colonos elegidos. P1 se hace primero.</AWA_PriorityStepper_Tooltip>
+  <AWA_Passion_Global>global</AWA_Passion_Global>
+  <AWA_NoSkill>Sin habilidad</AWA_NoSkill>
+  <AWA_Assigned_Manual>Manual</AWA_Assigned_Manual>
+  <AWA_Assigned_Of>{0} de {1}</AWA_Assigned_Of>
+  <AWA_Assigned_NobodyCan>nadie puede</AWA_Assigned_NobodyCan>
+  <AWA_Assigned_OnlyN>solo {0} pueden</AWA_Assigned_OnlyN>
+  <AWA_Detail_SelectJob>Elige un trabajo en la tabla.</AWA_Detail_SelectJob>
+  <AWA_Detail_Summary_Count>{0} colonos</AWA_Detail_Summary_Count>
+  <AWA_Detail_Summary_Pct>{0} de los colonos</AWA_Detail_Summary_Pct>
+  <AWA_Detail_Summary_Backup>el resto de respaldo desde {0}</AWA_Detail_Summary_Backup>
+  <AWA_Detail_Summary_NoBackup>el resto no lo hace</AWA_Detail_Summary_NoBackup>
+  <AWA_Detail_Summary_Manual>Este mod no toca este trabajo.</AWA_Detail_Summary_Manual>
+  <AWA_Detail_Summary_Optimized>Optimizado automáticamente · {0} puestos principales según la demanda del mapa</AWA_Detail_Summary_Optimized>
+  <AWA_Detail_Scale>Escala de prioridad</AWA_Detail_Scale>
+  <AWA_Detail_Chosen>Elegidos</AWA_Detail_Chosen>
+  <AWA_Detail_Backup>Respaldo</AWA_Detail_Backup>
+  <AWA_Detail_ChosenUntil>Elegidos hasta</AWA_Detail_ChosenUntil>
+  <AWA_Detail_BackupUntil>Respaldo hasta</AWA_Detail_BackupUntil>
+  <AWA_Detail_Who>Quién lo hará</AWA_Detail_Who>
+  <AWA_Detail_WhoHint>vista previa del próximo refresco</AWA_Detail_WhoHint>
+  <AWA_Detail_Pinned>a mano</AWA_Detail_Pinned>
+  <AWA_Detail_Finishing>terminando</AWA_Detail_Finishing>
+  <AWA_Detail_CantDo>no puede</AWA_Detail_CantDo>
+  <AWA_Detail_Rules>Reglas por habilidad</AWA_Detail_Rules>
+  <AWA_Detail_AddRule>+ Regla</AWA_Detail_AddRule>
+  <AWA_Detail_RuleMin>Nivel de habilidad mínimo de la regla</AWA_Detail_RuleMin>
+  <AWA_Detail_RuleMax>Nivel de habilidad máximo de la regla</AWA_Detail_RuleMax>
+  <AWA_Detail_Never>Nunca asignar a</AWA_Detail_Never>
+  <AWA_Detail_AddExclusion>+ Excluir colono</AWA_Detail_AddExclusion>
+  <AWA_Rules_Subtitle>Valen para todos los trabajos. Lo de cada trabajo se ajusta en Trabajos.</AWA_Rules_Subtitle>
+  <AWA_Rules_When>Cuándo actúa</AWA_Rules_When>
+  <AWA_Rules_Who>A quién incluye</AWA_Rules_Who>
+  <AWA_Rules_How>Cómo reparte</AWA_Rules_How>
+  <AWA_Rules_Look>Apariencia (todas las partidas)</AWA_Rules_Look>
+  <AWA_Rules_GlobalPassion>Peso global de la pasión</AWA_Rules_GlobalPassion>
 
 </LanguageData>

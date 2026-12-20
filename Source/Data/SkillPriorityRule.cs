@@ -125,12 +125,12 @@ namespace Automated_Work_Assignment
         /// </summary>
         /// <param name="min">Minimum skill level.</param>
         /// <param name="max">Maximum skill level.</param>
-        /// <param name="prio">Priority level (1-4).</param>
+        /// <param name="prio">Priority level (1 to the game's current maximum).</param>
         public SkillPriorityRule(int min, int max, int prio)
         {
             MinSkill = Mathf.Clamp(min, 0, MaxSkillLevel);
             MaxSkill = Mathf.Clamp(max, 0, MaxSkillLevel);
-            Priority = Mathf.Clamp(prio, 1, 4);
+            Priority = Mathf.Clamp(prio, 1, WorkSettingValues.MaxPriority);
 
             if (MinSkill > MaxSkill)
             {
@@ -156,7 +156,8 @@ namespace Automated_Work_Assignment
                 // Only a sanity clamp: the detected cap isn't known yet while loading (see AbsoluteMaxSkillLevel)
                 MinSkill = Mathf.Clamp(MinSkill, 0, AbsoluteMaxSkillLevel);
                 MaxSkill = Mathf.Clamp(MaxSkill, 0, AbsoluteMaxSkillLevel);
-                Priority = Mathf.Clamp(Priority, 1, 4);
+                // Only the highest any mod allows: the save may be on another scale, SyncPriorityScale rescales it
+                Priority = Mathf.Clamp(Priority, 1, LfsWork.AbsoluteMax);
 
                 if (MinSkill > MaxSkill)
                 {

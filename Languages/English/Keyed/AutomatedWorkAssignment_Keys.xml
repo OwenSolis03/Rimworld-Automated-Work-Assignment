@@ -10,6 +10,14 @@
   <AWA_RoundUpPercentageTooltip>When a percentage does not divide evenly, round the pawn count UP to the next whole colonist instead of to the nearest.\nExample: 25% of 5 colonists gives 2 instead of 1.</AWA_RoundUpPercentageTooltip>
   <AWA_ExcludeChildrenLabel>Exclude children from automation</AWA_ExcludeChildrenLabel>
   <AWA_ExcludeChildrenTooltip>When enabled, colonists who are not yet adults are ignored by the automated assignment system. Their work priorities are left untouched.</AWA_ExcludeChildrenTooltip>
+  <AWA_UseRethemedStyle>Use the [LFS] UI Rethemed style (all saves)</AWA_UseRethemedStyle>
+  <AWA_UseRethemedStyle_Tooltip>Draws this mod's windows and Work tab buttons with the [LFS] UI Rethemed look. This setting is shared by every save. Turn it off to keep the vanilla look.</AWA_UseRethemedStyle_Tooltip>
+  <AWA_RespectLfsTemplates>Leave colonists with an LFS work template alone</AWA_RespectLfsTemplates>
+  <AWA_RespectLfsTemplates_Tooltip>Colonists that have a work template assigned in [LFS] UI Rethemed - Work keep the priorities of their template; this mod skips them, like an excluded colonist. Remove the template in the Work tab to let this mod manage them again.</AWA_RespectLfsTemplates_Tooltip>
+  <AWA_LfsPriorityScaleNote>[LFS] UI Rethemed - Work uses priorities 1 to {0}, so the priority sliders here go up to {0} too (P{0} = last).</AWA_LfsPriorityScaleNote>
+  <AWA_LfsTemplatePawnsSkipped>{0} colonists follow an LFS work template and are left alone.</AWA_LfsTemplatePawnsSkipped>
+  <AWA_NoEligibleColonists>No colonists to assign</AWA_NoEligibleColonists>
+  <AWA_NoEligibleColonists_Tooltip>Every colonist on this map is excluded: by the exclusion list, as a child, because they follow an LFS work template, or because they are downed, in a mental state or away. Check the options above.</AWA_NoEligibleColonists_Tooltip>
   <AWA_ManageExclusionsButton>Manage Excluded Pawns</AWA_ManageExclusionsButton>
   <AWA_DesiredPawnsLabel>Configure Count (0=disabled) and Priority (1=Highest, 4=Lowest) per Job:</AWA_DesiredPawnsLabel>
   <AWA_CountLabel>Count:</AWA_CountLabel>
@@ -45,6 +53,10 @@
   <AWA_AssignmentMode_Expert_Tooltip>Uses ONLY skill-based rules from Expert Mode. Simple sliders are ignored (except Count/Percentage).</AWA_AssignmentMode_Expert_Tooltip>
   <AWA_AssignmentMode_Hybrid>Hybrid Mode</AWA_AssignmentMode_Hybrid>
   <AWA_AssignmentMode_Hybrid_Tooltip>Expert rules override when they match. Simple Mode is fallback for unmatched skills.</AWA_AssignmentMode_Hybrid_Tooltip>
+  <AWA_AssignmentMode_Optimized>Optimized Mode</AWA_AssignmentMode_Optimized>
+  <AWA_AssignmentMode_Optimized_Tooltip>Automatically calculates counts and priorities across the whole colony using real pawn stats (skills, passions, bionics, apparel, tools, traits, genes), live map demand, comparative advantage, and unfinished-work protection.</AWA_AssignmentMode_Optimized_Tooltip>
+  <AWA_Auto>Auto</AWA_Auto>
+  <AWA_Optimized_AutoManaged_Tooltip>Managed automatically by Optimized Mode based on live colony demand and real pawn stats.</AWA_Optimized_AutoManaged_Tooltip>
 
   <!-- Advanced Settings -->
   <AWA_ForceEmergencyPriorities>Force Emergency Priorities (Doctor/Firefighter = P1)</AWA_ForceEmergencyPriorities>
@@ -60,7 +72,7 @@
   <AWA_PassionWeight_Tooltip>How much passion affects assignment priority.\n0x = Ignore passion entirely\n1x = Default balance\n3x = Strongly prefer passionate pawns</AWA_PassionWeight_Tooltip>
   <AWA_BackupPriorityLabel>Backup priority: {0}</AWA_BackupPriorityLabel>
   <AWA_Off>OFF</AWA_Off>
-  <AWA_BackupPriority_Tooltip>Priority for colonists NOT in top selection.\n0 = Disable work\n1-4 = Backup priority (useful for Hauling/Cleaning)</AWA_BackupPriority_Tooltip>
+  <AWA_BackupPriority_Tooltip>Priority for colonists NOT in top selection.\n0 = Disable work\n1-{0} = Backup priority (useful for Hauling/Cleaning)</AWA_BackupPriority_Tooltip>
   <AWA_BackupBandTopLabel>Backup top: {0}</AWA_BackupBandTopLabel>
   <AWA_BackupBandBottomLabel>Backup bottom: {0}</AWA_BackupBandBottomLabel>
   <AWA_BackupBand_Tooltip>Backup priority band for colonists NOT in the top selection.\nTop = best backup pawns; bottom = least urgent.\nUnselected colonists are spread across this range by skill instead of all sharing one number.\nSet top to OFF to disable backup work entirely.</AWA_BackupBand_Tooltip>
@@ -68,7 +80,7 @@
   <AWA_PrimaryBandBottomLabel>Primary bottom: {0}</AWA_PrimaryBandBottomLabel>
   <AWA_PrimaryBand_Tooltip>Priority band for the SELECTED colonists.\nTop (the Priority slider) = best pawns; bottom = least urgent of the selected group.\nThe selected pawns are spread across this range by skill.\nWith "Lead + spread" on, the single best pawn stays at the top and the rest fill the band below it.</AWA_PrimaryBand_Tooltip>
   <AWA_CombinedRow_Tooltip>Shows these work types in one row. Editing the row applies the same value to each. Assignment is still calculated per individual work type.</AWA_CombinedRow_Tooltip>
-  <AWA_WorkTypeLegend>Each row controls one job:\n• Count/%: how many colonists to assign\n• Priority: how urgent (P1 = first, P4 = last)\n• Passion weight: how much passion boosts a colonist's score\n• Backup priority: priority for colonists NOT selected (OFF = they skip this job)</AWA_WorkTypeLegend>
+  <AWA_WorkTypeLegend>Each row controls one job:\n• Count/%: how many colonists to assign\n• Priority: how urgent (P1 = first, P{0} = last)\n• Passion weight: how much passion boosts a colonist's score\n• Backup priority: priority for colonists NOT selected (OFF = they skip this job)</AWA_WorkTypeLegend>
   <AWA_WorkTypeLegend_Bands>Gradual scaling is on: sliders labeled "top"/"bottom" spread several colonists across that priority range instead of giving them all the same number.</AWA_WorkTypeLegend_Bands>
 
   <!-- Expert Mode Dialog -->
@@ -76,7 +88,7 @@
   <AWA_ExcludePawns_Tooltip>Select specific pawns to exclude from this job type.</AWA_ExcludePawns_Tooltip>
   <AWA_AddRule_Tooltip>Adds a new skill-based priority rule for this work type.</AWA_AddRule_Tooltip>
   <AWA_NoSkillWarning>⚠ WARNING: {0} has no skill associated.\nExpert Mode rules will use Social skill as fallback.\nConsider using Simple Mode for this work type instead.</AWA_NoSkillWarning>
-  <AWA_ExpertMode_Info>Expert Mode uses the Count/Percentage settings from the main Simple Mode sliders.\nRules below define which priorities (1-4) to assign based on skill levels.</AWA_ExpertMode_Info>
+  <AWA_ExpertMode_Info>Expert Mode uses the Count/Percentage settings from the main Simple Mode sliders.\nRules below define which priorities (1-{0}) to assign based on skill levels.</AWA_ExpertMode_Info>
   <AWA_WorkTypeSelect_Tooltip>Select {0} to edit rules.</AWA_WorkTypeSelect_Tooltip>
   <AWA_WorkTypeNoSkill_Tooltip>{0} has no associated skill. Expert rules will use Social skill as fallback.</AWA_WorkTypeNoSkill_Tooltip>
 
@@ -116,7 +128,7 @@
   <AWA_PrimaryLeadSpread>Lead + spread (keep the best pawn at the top priority)</AWA_PrimaryLeadSpread>
   <AWA_PrimaryLeadSpread_Tooltip>The single best pawn stays at the top priority; the rest of the selected group is spread across the band below it. Useful for one lead doctor / lead cook plus helpers.</AWA_PrimaryLeadSpread_Tooltip>
   <AWA_SliderUrgent>P1 (urgent)</AWA_SliderUrgent>
-  <AWA_SliderLast>P4 (last)</AWA_SliderLast>
+  <AWA_SliderLast>P{0} (last)</AWA_SliderLast>
   <AWA_ExpertMode_NoWorkTypes>No relevant work types found.</AWA_ExpertMode_NoWorkTypes>
   <AWA_Error_RuleManagerLost>Error: Rule manager reference lost.</AWA_Error_RuleManagerLost>
   <AWA_ExpertMode_MinSkill>Min skill: {0}</AWA_ExpertMode_MinSkill>
@@ -130,7 +142,7 @@
   <AWA_Heuristics_RememberManual_Tooltip>When you change a pawn's priority by hand, the mod keeps it on every refresh instead of overwriting it, for the number of days below. If you make the same change again later, it is kept longer.\nA pawn you put on a job counts toward that job's colonist count.</AWA_Heuristics_RememberManual_Tooltip>
   <AWA_Heuristics_MemoryDays>Keep each manual change for {0} days</AWA_Heuristics_MemoryDays>
   <AWA_Heuristics_AdaptContext>Adapt to the colony's situation</AWA_Heuristics_AdaptContext>
-  <AWA_Heuristics_AdaptContext_Tooltip>Learns which jobs you make more or less urgent in similar situations (food, medicine, temperature, season, wood, steel, components). Once you have done the same thing a few times, that job is moved one priority level whenever a similar situation comes back.</AWA_Heuristics_AdaptContext_Tooltip>
+  <AWA_Heuristics_AdaptContext_Tooltip>Learns which jobs you make more or less urgent in similar situations (food, medicine, injuries, temperature, season, wood, steel, components). Once you have done the same thing a few times, that job is moved one priority level whenever a similar situation comes back.</AWA_Heuristics_AdaptContext_Tooltip>
   <AWA_Heuristics_AutoRefresh>Refresh when the situation changes</AWA_Heuristics_AutoRefresh>
   <AWA_Heuristics_AutoRefresh_Tooltip>Checks the colony's situation regularly and refreshes right away when a learned adjustment starts or stops applying, instead of waiting for the next day. Needs the mod to be ON.</AWA_Heuristics_AutoRefresh_Tooltip>
   <AWA_Heuristics_LearnedHeader>What has been learned:</AWA_Heuristics_LearnedHeader>
@@ -144,8 +156,66 @@
   <AWA_Heuristics_ShiftDown>{0}: one level less urgent</AWA_Heuristics_ShiftDown>
   <AWA_Heuristics_NoAdjustments>None yet. Change the same job a few times in a similar situation to teach the mod a pattern.</AWA_Heuristics_NoAdjustments>
   <AWA_Heuristics_Learning>Patterns still being learned: {0}</AWA_Heuristics_Learning>
+  <AWA_Heuristics_LearningLine>{0}: learning ({1} / {2})</AWA_Heuristics_LearningLine>
+  <AWA_Heuristics_ForgetChoice_Tooltip>Forget this manual change so the next refresh assigns this job normally again.</AWA_Heuristics_ForgetChoice_Tooltip>
+  <AWA_Heuristics_ForgetPattern_Tooltip>Forget the learned context pattern for {0} in this biome.</AWA_Heuristics_ForgetPattern_Tooltip>
   <AWA_Heuristics_ClearButton>Forget everything learned</AWA_Heuristics_ClearButton>
   <AWA_Heuristics_ClearConfirm>Delete everything the experimental module learned in this save? This cannot be undone.</AWA_Heuristics_ClearConfirm>
   <AWA_Heuristics_AutoRefreshMessage>AutoWork: the colony's situation changed, so priorities were refreshed using what it learned.</AWA_Heuristics_AutoRefreshMessage>
+
+  <!-- Settings window -->
+  <AWA_Nav_Jobs>Jobs</AWA_Nav_Jobs>
+  <AWA_Nav_Rules>Colony rules</AWA_Nav_Rules>
+  <AWA_Nav_Excluded>Excluded colonists ({0})</AWA_Nav_Excluded>
+  <AWA_Nav_Experimental>Experimental</AWA_Nav_Experimental>
+  <AWA_HowItDecides>How it decides</AWA_HowItDecides>
+  <AWA_LfsRangeNote>Priorities 1 to {0} ([LFS] UI Rethemed - Work).</AWA_LfsRangeNote>
+  <AWA_SearchJobs>Search job</AWA_SearchJobs>
+  <AWA_Pill_Covered>{0} covered</AWA_Pill_Covered>
+  <AWA_Pill_Uncovered>{0} uncovered</AWA_Pill_Uncovered>
+  <AWA_Pill_Colonists>{0} colonists</AWA_Pill_Colonists>
+  <AWA_Col_Job>Job</AWA_Col_Job>
+  <AWA_Col_Assigned>Assigned</AWA_Col_Assigned>
+  <AWA_Col_Assigned_Tooltip>How many colonists the next refresh puts on this job, out of the ones asked for in How many. Red: nobody gets it.</AWA_Col_Assigned_Tooltip>
+  <AWA_Col_HowMany>How many</AWA_Col_HowMany>
+  <AWA_Col_Priority>Priority</AWA_Col_Priority>
+  <AWA_Col_Backup>Backup</AWA_Col_Backup>
+  <AWA_Col_Passion>Passion</AWA_Col_Passion>
+  <AWA_PriorityStepper_Tooltip>Priority for the chosen colonists. P1 is done first.</AWA_PriorityStepper_Tooltip>
+  <AWA_Passion_Global>global</AWA_Passion_Global>
+  <AWA_NoSkill>No skill</AWA_NoSkill>
+  <AWA_Assigned_Manual>Manual</AWA_Assigned_Manual>
+  <AWA_Assigned_Of>{0} of {1}</AWA_Assigned_Of>
+  <AWA_Assigned_NobodyCan>nobody can</AWA_Assigned_NobodyCan>
+  <AWA_Assigned_OnlyN>only {0} can</AWA_Assigned_OnlyN>
+  <AWA_Detail_SelectJob>Pick a job in the table.</AWA_Detail_SelectJob>
+  <AWA_Detail_Summary_Count>{0} colonists</AWA_Detail_Summary_Count>
+  <AWA_Detail_Summary_Pct>{0} of the colonists</AWA_Detail_Summary_Pct>
+  <AWA_Detail_Summary_Backup>the rest as backup from {0}</AWA_Detail_Summary_Backup>
+  <AWA_Detail_Summary_NoBackup>the rest don't do it</AWA_Detail_Summary_NoBackup>
+  <AWA_Detail_Summary_Manual>This mod leaves this job alone.</AWA_Detail_Summary_Manual>
+  <AWA_Detail_Summary_Optimized>Optimized automatically · {0} primary slots from live colony demand</AWA_Detail_Summary_Optimized>
+  <AWA_Detail_Scale>Priority scale</AWA_Detail_Scale>
+  <AWA_Detail_Chosen>Chosen</AWA_Detail_Chosen>
+  <AWA_Detail_Backup>Backup</AWA_Detail_Backup>
+  <AWA_Detail_ChosenUntil>Chosen down to</AWA_Detail_ChosenUntil>
+  <AWA_Detail_BackupUntil>Backup down to</AWA_Detail_BackupUntil>
+  <AWA_Detail_Who>Who will do it</AWA_Detail_Who>
+  <AWA_Detail_WhoHint>preview of the next refresh</AWA_Detail_WhoHint>
+  <AWA_Detail_Pinned>by hand</AWA_Detail_Pinned>
+  <AWA_Detail_Finishing>finishing</AWA_Detail_Finishing>
+  <AWA_Detail_CantDo>can't do it</AWA_Detail_CantDo>
+  <AWA_Detail_Rules>Skill rules</AWA_Detail_Rules>
+  <AWA_Detail_AddRule>+ Rule</AWA_Detail_AddRule>
+  <AWA_Detail_RuleMin>Lowest skill level of the rule</AWA_Detail_RuleMin>
+  <AWA_Detail_RuleMax>Highest skill level of the rule</AWA_Detail_RuleMax>
+  <AWA_Detail_Never>Never assign to</AWA_Detail_Never>
+  <AWA_Detail_AddExclusion>+ Exclude colonist</AWA_Detail_AddExclusion>
+  <AWA_Rules_Subtitle>They apply to every job. Each job's own settings are in Jobs.</AWA_Rules_Subtitle>
+  <AWA_Rules_When>When it acts</AWA_Rules_When>
+  <AWA_Rules_Who>Who it includes</AWA_Rules_Who>
+  <AWA_Rules_How>How it shares out work</AWA_Rules_How>
+  <AWA_Rules_Look>Look (all saves)</AWA_Rules_Look>
+  <AWA_Rules_GlobalPassion>Global passion weight</AWA_Rules_GlobalPassion>
 
 </LanguageData>

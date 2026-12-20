@@ -32,6 +32,8 @@ namespace Automated_Work_Assignment
         {
             // A new game (or a loaded one) has its own pawns: detect the skill cap again
             SkillPriorityRule.ResetMaxSkillLevelCache();
+            UnfinishedWorkGuard.Clear();
+            ColonyOptimizer.ResetReactiveState();
 
             // Ensure the ExpertModeRuleManager component is attached to the game to handle advanced rules
             if (game.GetComponent<ExpertModeRuleManager>() == null)
@@ -92,6 +94,29 @@ namespace Automated_Work_Assignment
                     }
                 }
 
+                // --- Optimized Mode Reactive Refresh (every 2 in-game hours, only on real demand shifts) ---
+                if (Find.TickManager.TicksGame % (2 * GenDate.TicksPerHour) == 0)
+                {
+                    var optSaveData = Current.Game.GetComponent<AutomatedWork_SaveData>();
+                    if (optSaveData != null
+                        && optSaveData.modEnabled
+                        && optSaveData.assignmentMode == AutomatedWork_SaveData.AssignmentMode.Optimized
+                        && Find.CurrentMap != null)
+                    {
+                        try
+                        {
+                            if (ColonyOptimizer.HasSignificantDemandChange(Find.CurrentMap, optSaveData))
+                            {
+                                WorkAssigner.RefreshAssignments();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.ErrorOnce($"[AutoWork] Exception during Optimized reactive refresh: {ex}", 47120937);
+                        }
+                    }
+                }
+
                 // --- Experimental Heuristics Check ---
                 var currentSaveData = Current.Game.GetComponent<AutomatedWork_SaveData>();
                 if (currentSaveData != null && currentSaveData.enableExperimentalHeuristics)
@@ -99,7 +124,7 @@ namespace Automated_Work_Assignment
                     int ticksSinceLast = Find.TickManager.TicksGame - lastHeuristicTick;
                     int freqTicks = currentSaveData.heuristicsUpdateFrequencyHours * GenDate.TicksPerHour;
                     
-                    if (lastHeuristicTick == -1 || ticksSinceLast >= freqTicks)
+                    if (lastHeuristicTick == -1 || ticksSinceLast < 0 || ticksSinceLast >= freqTicks)
                     {
                         lastHeuristicTick = Find.TickManager.TicksGame;
                         try
